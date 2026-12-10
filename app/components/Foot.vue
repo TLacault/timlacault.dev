@@ -11,8 +11,7 @@ const elsewhere = [
   { label: 'GitHub', href: 'https://github.com/TLacault', icon: 'github' },
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/tim-lacault', icon: 'linkedin' },
 ]
-onMounted(useCal) // the Cal.com popup, for "Book a call"
-const cal = calAttrs
+
 const top = () => {
   const lenis = useNuxtApp().$lenis as { scrollTo: (y: number, o?: object) => void } | null
   lenis ? lenis.scrollTo(0, { duration: 1.6 }) : scrollTo({ top: 0, behavior: 'smooth' })
@@ -59,7 +58,7 @@ const top = () => {
       <div class="f-in">
         <span class="chrome f-label">{{ t('Elsewhere', 'Ailleurs') }}</span>
         <ul class="f-list">
-          <li><a :href="`https://cal.com/${CAL_LINK}`" v-bind="cal" @click.prevent><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" :d="SOCIAL.cal" /></svg>{{ t('Book a call', 'Réserver un appel') }}<Arrow /></a></li>
+          <li><a :href="`https://cal.com/${CAL_LINK}`" @click.prevent="openCal"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" :d="SOCIAL.cal" /></svg>{{ t('Book a call', 'Réserver un appel') }}<Arrow /></a></li>
           <li v-for="l in elsewhere" :key="l.label"><a :href="l.href" target="_blank" rel="noopener"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" :d="SOCIAL[l.icon]" /></svg>{{ l.label }}<Arrow out /></a></li>
           <li><a href="/resume_tim_lacault.pdf" target="_blank"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" :d="SOCIAL.resume" /></svg>{{ t('Résumé (PDF)', 'CV (PDF)') }}<Arrow out /></a></li>
         </ul>

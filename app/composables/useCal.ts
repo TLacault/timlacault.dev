@@ -1,5 +1,5 @@
 // Cal.com booking as a popup over the page (Tim, 2026-11-03), not a trip to cal.com.
-// The official embed snippet, loaded on first use; any element with data-cal-link opens the modal.
+// The official embed snippet, loaded on first use (openCal).
 // Without JS the buttons do nothing harmful and the email/phone links remain.
 export const CAL_LINK = 'tim-lacault/30min'
 const NS = '30min'
@@ -30,11 +30,12 @@ export function useCal() {
   w.Cal.ns[NS]('ui', { theme: 'dark', cssVarsPerTheme: { dark: { 'cal-brand': '#94d9ff' } }, hideEventTypeDetails: false, layout: 'month_view' })
 }
 
-export const calAttrs = { 'data-cal-link': CAL_LINK, 'data-cal-namespace': NS, 'data-cal-config': '{"layout":"month_view","theme":"dark"}' }
 
-// The booking calendar embedded in an element (the contact workspace's tile) instead of a popup.
-export function calInline(el: HTMLElement) {
+// Opens the booking popup, loading Cal.com's script on first use (nothing loads, nothing opens, until a click).
+export function openCal() {
   useCal()
-  const w = window as any
-  w.Cal.ns[NS]('inline', { elementOrSelector: el, calLink: CAL_LINK, layout: 'month_view', config: { layout: 'month_view', theme: 'dark' } })
+  ;(window as any).Cal.ns[NS]('modal', { calLink: CAL_LINK, config: { layout: 'month_view', theme: 'dark' } })
 }
+
+// The booking page itself, for a plain iframe (the contact workspace): no embed script, so nothing can pop up.
+export const CAL_PAGE = `https://cal.com/${CAL_LINK}?theme=dark&layout=month_view`

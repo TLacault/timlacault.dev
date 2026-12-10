@@ -44,7 +44,7 @@ function layout() {
     const x = d * step - Math.sign(d) * Math.max(a - 1, 0) * slideW * 0.08
     s.style.transform = `translate3d(${x}px, 0, 0) scale(${1 - Math.min(a, 1.6) * 0.085})`
     s.style.setProperty('--dim', String(Math.min(a, 1) * 0.55))
-    s.style.setProperty('--shift', `${-d * 14}%`)
+    s.style.setProperty('--shift', `${-d * 6}%`)
     s.style.zIndex = String(10 - Math.round(a))
   }
   const i = ((Math.round(state.pos) % n) + n) % n
@@ -198,7 +198,7 @@ const current = computed(() => props.sites[active.value]!)
   outline: 1px solid var(--hair); outline-offset: -1px; will-change: transform;
 }
 .slide img {
-  position: absolute; top: 0; left: -9%; width: 118%; height: 100%; object-fit: cover; object-position: top;
+  position: absolute; top: 0; left: -4%; width: 108%; max-width: none; height: 100%; object-fit: cover; object-position: top; /* wider than the frame, for the parallax */
   translate: var(--shift, 0) 0; pointer-events: none;
 }
 /* Neighbours sink into the dark. */
