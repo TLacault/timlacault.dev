@@ -18,6 +18,7 @@ const focused = computed(() => !!el.value && focus.value === el.value)
 const full = ref(false)
 
 const take = () => { focus.value = el.value ?? null }
+const drop = () => { if (focus.value === el.value) focus.value = null } // the border goes when the pointer leaves
 
 let entry: FieldWindow | undefined
 let io: IntersectionObserver | undefined
@@ -53,6 +54,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
       :class="{ field: !!field, media: expand, full }"
       :data-focused="focused || undefined"
       @pointerenter="take"
+      @pointerleave="drop"
     >
       <canvas v-if="field" ref="fx" class="fx" aria-hidden="true" />
       <slot />

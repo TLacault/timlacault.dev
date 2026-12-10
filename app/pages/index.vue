@@ -45,9 +45,9 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
         <div class="avail-in">
           <h2 class="headline avail-h">{{ t('Open to work', 'Disponible') }}</h2>
           <ul class="avail-list">
-            <li><b>{{ t('Internship, 4th year', 'Stage de 4e année') }}</b><span>{{ t('3-4 months, June to September', '3-4 mois, de juin à septembre') }}</span></li>
-            <li><b>{{ t('End-of-studies internship', 'Stage de fin d’études') }}</b><span>{{ t('5-6 months, February to September', '5-6 mois, de février à septembre') }}</span></li>
-            <li><b>{{ t('Freelance websites', 'Sites en freelance') }}</b><span>{{ t('Taking new projects', 'Nouveaux projets bienvenus') }}</span></li>
+            <li><b>{{ t('Internship, 4th year', 'Stage de 4e année') }}</b><span>{{ t('3-4 months, June to September 2027', '3-4 mois, de juin à septembre 2027') }}</span></li>
+            <li><b>{{ t('End-of-studies internship', 'Stage de fin d’études') }}</b><span>{{ t('5-6 months, February to September 2028', '5-6 mois, de février à septembre 2028') }}</span></li>
+            <li><b>{{ t('Freelance websites, apps & more', 'Sites, applis et plus en freelance') }}</b><span>{{ t('Taking new projects', 'Nouveaux projets bienvenus') }}</span></li>
           </ul>
         </div>
       </Win>
@@ -80,7 +80,7 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
       <p class="beat-p" v-reveal.rise="1">{{ t('Built end to end: the product, the code and the servers it runs on.', 'Construits de bout en bout : le produit, le code et les serveurs qui le font tourner.') }}</p>
     </header>
 
-    <section class="tiles project">
+    <section class="tiles project" style="--accent: #ff5a52">
       <Win expand class="p-shot wide" :label="t('Open Badminton Records screenshot', 'Agrandir la capture de Badminton Records')">
         <img :src="badminton.images[0]" :alt="t('Badminton Records: a match with the live scoreboard over the video', 'Badminton Records : un match avec le score en direct sur la vidéo')" width="1600" height="907" loading="lazy">
       </Win>
@@ -90,25 +90,25 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
           <h3 class="headline title">{{ badminton.title }}</h3>
           <p class="chrome meta">{{ L(badminton.kind) }} · {{ L(badminton.role) }}</p>
           <p class="body">{{ L(badminton.tagline) }}</p>
-          <ul class="stack chrome"><li v-for="s in badminton.stack" :key="s">{{ s }}</li></ul>
+          <ul class="stack chrome"><li v-for="s in badminton.stack" :key="s"><svg v-if="TECH[s]" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" :d="TECH[s]" /></svg>{{ s }}</li></ul>
           <div class="links">
-            <a :href="badminton.live" class="pill" target="_blank" rel="noopener">{{ t('Live site', 'Le site') }}<Arrow out /></a>
+            <a :href="badminton.live" class="pill accent" target="_blank" rel="noopener">{{ t('Live site', 'Le site') }}<Arrow out /></a>
             <a :href="badminton.demo" class="pill" target="_blank" rel="noopener">{{ t('Demo', 'Démo') }}<Arrow out /></a>
           </div>
         </div>
       </Win>
     </section>
 
-    <section class="tiles project flip">
+    <section class="tiles project flip" style="--accent: #46d891">
       <Win field="pool" class="p-info" :order="0">
         <div class="info on-field">
           <p class="accent year">{{ mobilit.year }}</p>
           <h3 class="headline title">{{ mobilit.title }}</h3>
           <p class="chrome meta">{{ L(mobilit.kind) }} · {{ L(mobilit.role) }}</p>
           <p class="body">{{ L(mobilit.tagline) }}</p>
-          <ul class="stack chrome"><li v-for="s in mobilit.stack" :key="s">{{ s }}</li></ul>
+          <ul class="stack chrome"><li v-for="s in mobilit.stack" :key="s"><svg v-if="TECH[s]" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" :d="TECH[s]" /></svg>{{ s }}</li></ul>
           <div class="links">
-            <a :href="mobilit.live" class="pill" target="_blank" rel="noopener">{{ t('Live site', 'Le site') }}<Arrow out /></a>
+            <a :href="mobilit.live" class="pill accent" target="_blank" rel="noopener">{{ t('Live site', 'Le site') }}<Arrow out /></a>
             <a :href="mobilit.demo" class="pill" target="_blank" rel="noopener">{{ t('Demo', 'Démo') }}<Arrow out /></a>
           </div>
         </div>
@@ -122,14 +122,14 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
       <Win field="fan" class="more" :order="0">
         <NuxtLink to="/projects" class="more-in">
           <span class="display more-h">{{ t('More projects', 'Plus de projets') }}</span>
-          <span class="chrome more-k"><kbd>2</kbd>{{ t('Projects workspace', 'Espace Projets') }}<Arrow /></span>
+          <span class="pill accent more-k"><kbd>2</kbd>{{ t('Projects workspace', 'Espace Projets') }}<Arrow /></span>
         </NuxtLink>
       </Win>
     </section>
 
     <!-- Client sites -->
     <header class="beat">
-      <h2 class="display beat-h" v-reveal.rise>{{ t('Sites for local businesses', 'Des sites pour les commerces du coin') }}</h2>
+      <h2 class="display beat-h" v-reveal.rise>{{ t('Neighbourhood spots, online', 'Les adresses du coin, en ligne') }}</h2>
       <p class="beat-p" v-reveal.rise="1">
         {{ t(`Hair salons, bakeries, restaurants, a boxing club, plumbers: ${clients.length} sites, all live.`, `Coiffeurs, boulangeries, restaurants, un club de boxe, des plombiers : ${clients.length} sites, tous en ligne.`) }}
         <NuxtLink to="/freelance" class="inline">{{ t('Freelance', 'Freelance') }}<Arrow /></NuxtLink>
@@ -213,7 +213,11 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
 .p-info { grid-column: 9 / 13; }
 .flip .p-info { grid-column: 1 / 5; grid-row: 1; }
 .flip .wide { grid-column: 5 / 13; }
-.media img, .p-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.media img, .p-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: scale .7s var(--ease-out); }
+.p-shot:hover img, .site:hover img { scale: 1.05; } /* on top of the parallax's own scale */
+/* Each project wears its own colour: the windows' outline, the stack's marks, the live-site pill. */
+.project :deep(.win) { outline-color: color-mix(in oklab, var(--accent) 55%, transparent); }
+.project :deep(.win[data-focused]) { outline-color: transparent; }
 :deep(.win.full) img { object-fit: contain; object-position: center; background: var(--surface); transform: none !important; }
 
 .info { height: 100%; display: flex; flex-direction: column; gap: 12px; padding: clamp(22px, 2.2vw, 34px); }
@@ -223,26 +227,24 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
 .body { font-size: 16px; color: var(--fg-2); text-wrap: pretty; }
 .on-field .body, .on-field .meta { color: var(--fg); }
 .stack { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.stack li { padding: 6px 11px; border-radius: 999px; background: var(--raised); }
+.stack li { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 10px; border-radius: 999px; background: var(--raised); }
+.stack svg { width: 14px; height: 14px; color: var(--accent); }
 .on-field .stack li { background: var(--scrim); }
 .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.links .pill { height: 42px; padding: 0 18px; font-size: 15px; }
-.p-info .pill { background: var(--raised); }
-.on-field .pill { background: var(--scrim); }
+.links .pill { height: 44px; padding: 0 20px; font-size: 15px; }
 
 .more { grid-column: 1 / -1; height: clamp(180px, 26vh, 260px); }
 .more-in { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 clamp(24px, 4vw, 56px); color: var(--fg); text-decoration: none; }
 .more-h { font-size: clamp(2.2rem, 4.4vw, 4.6rem); color: var(--key); }
-.more-k { display: inline-flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 999px; background: var(--scrim); }
-.more-k svg { width: 18px; height: 18px; }
+.more-k { --accent: var(--key); padding: 0 20px 0 12px; }
+.more-k kbd { background: #111; color: var(--key); }
 kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 6px; background: var(--fg); color: #111; font: inherit; font-weight: 800; }
 
 .sites { grid-template-rows: repeat(2, auto); }
-.site { grid-column: span 3; aspect-ratio: 16 / 10; }
-.site.big { grid-column: 1 / 7; grid-row: 1 / 3; aspect-ratio: auto; }
+.site { grid-column: span 3; aspect-ratio: 16 / 9; }
+.site.big { grid-column: 1 / 7; grid-row: 1 / 3; aspect-ratio: auto; } /* two small rows tall: 16:9 to within a gap */
 .site-in { display: block; height: 100%; color: var(--fg); text-decoration: none; }
-.site-in img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: scale .6s var(--ease-out); }
-.site-in:hover img { scale: 1.03; }
+.site-in img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: scale .7s var(--ease-out); }
 .site-cap {
   position: absolute; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 8px;
   padding: 9px 12px 9px 14px; border-radius: 999px; background: var(--scrim); color: var(--fg-2); max-width: calc(100% - 24px);
@@ -261,7 +263,7 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
   .wide, .flip .wide, .p-info, .flip .p-info { grid-column: 1 / -1; grid-row: auto; }
   .beat-h, .beat-p { grid-column: 1 / -1; }
   .site { grid-column: span 6; }
-  .site.big { grid-column: 1 / -1; grid-row: auto; aspect-ratio: 16 / 10; }
+  .site.big { grid-column: 1 / -1; grid-row: auto; aspect-ratio: 16 / 9; }
 }
 @media (max-width: 767px) {
   .screen { height: auto; display: flex; flex-direction: column; }
