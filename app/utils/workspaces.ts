@@ -28,8 +28,9 @@ export const wsOf = (path: string) => workspaces.find((w) => w.path === path) ??
 /** CSS custom properties for a workspace: --r1..--r8 and --key. Set on <html> by app.vue. */
 export const wsVars = (w: Workspace) => Object.fromEntries([...w.ramp.map((c, i) => [`--r${i + 1}`, c]), ['--key', w.key]])
 
-// Field windows register here; <Field> reads their rects every frame. Plain Set on purpose: it changes
+// Field windows register here with their own canvas; <Field> paints into it every frame. Plain Set on purpose: it changes
 // as windows mount and unmount and nothing should re-render because of it.
 export type FieldKind = 'arcs' | 'rings' | 'blobs' | 'fan'
 export const FIELD_KINDS: FieldKind[] = ['arcs', 'rings', 'blobs', 'fan']
-export const fieldWindows = new Set<{ el: HTMLElement, kind: FieldKind, focused: () => boolean }>()
+export interface FieldWindow { el: HTMLElement, canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, kind: FieldKind, focused: () => boolean }
+export const fieldWindows = new Set<FieldWindow>()

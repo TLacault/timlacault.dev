@@ -2,24 +2,22 @@
 import gsap from 'gsap'
 import type Lenis from 'lenis'
 
-// One WebGL2 canvas, fixed behind the page. Every frame it reads the rects of the registered field windows
-// (utils/workspaces.ts) and draws a contour field of each window's kind inside its rounded rect; everywhere
-// else it draws the wallpaper, a dim field that glows through the gaps between windows.
+// One hidden WebGL2 context renders every field. Each field window owns a 2D canvas (inside the window, so
+// its corners, scroll and slide are the window's own); every frame the field of the window's kind is drawn
+// at the window's size and copied into it. The wallpaper, a dim field glowing through the gaps, is this
+// component's own fixed canvas and stays put while workspaces slide, as in Hyprland.
 // Drawn at SCALE × CSS px and scaled up: the bands are soft anyway. Scroll speed drives the ripples.
 // No grain (Tim, 2026-12-10: clean and new), only an invisible static dither against banding.
 const props = defineProps<{ ramp: string[] }>()
 const canvas = useTemplateRef<HTMLCanvasElement>('cv')
 const SCALE = 0.75
-const MAX = 8
+const WALL = 4 // kind index of the wallpaper
 
 const FRAG = `#version 300 es
 precision highp float;
 uniform vec2 uRes;
-uniform float uT, uR, uWall;
+uniform float uT, uKind, uGain;
 uniform vec3 uRamp[8];
-uniform vec4 uRect[${MAX}];
-uniform float uKind[${MAX}], uGain[${MAX}];
-uniform int uN;
 out vec4 o;
 
 vec3 ramp(float x) {
@@ -28,7 +26,6 @@ vec3 ramp(float x) {
   return mix(uRamp[i], uRamp[min(i + 1, 7)], fract(x));
 }
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 
 // One family of contour bands: phase sets where the bands are, env how strong they are there.
 // Colour climbs the ramp with strength and shifts across each band's width (the iridescent fringe).
@@ -70,18 +67,11 @@ vec3 field(float k, vec2 q, float a, float t) {
 
 void main() {
   vec2 px = gl_FragCoord.xy;
-  // Wallpaper: a slow blob field over the whole screen, kept dim.
-  vec2 w = (px - uRes * .5) / uRes.y;
-  vec3 col = vec3(.047, .047, .055) + field(2., w * .7, uRes.x / uRes.y, uT * .4) * uWall;
-  for (int i = 0; i < ${MAX}; i++) {
-    if (i >= uN) break;
-    vec4 r = uRect[i];
-    float sd = sdBox(px - (r.xy + r.zw * .5), r.zw * .5, uR);
-    if (sd > 1.) continue;
-    vec2 q = (px - (r.xy + r.zw * .5)) / r.w;
-    vec3 c = vec3(.086, .086, .094) + field(uKind[i], q, r.z / r.w, uT) * uGain[i];
-    col = mix(col, c, smoothstep(1., -1., sd));
-  }
+  vec2 q = (px - uRes * .5) / uRes.y; // centred, in units of the height
+  float a = uRes.x / uRes.y;
+  vec3 col = uKind > 3.5
+    ? vec3(.047, .047, .055) + field(2., q * .7, a, uT * .4) * .2 // wallpaper: a slow blob field, kept dim
+    : vec3(.086, .086, .094) + field(uKind, q, a, uT) * uGain;
   col += (hash(floor(px)) - .5) / 255.; // static dither against banding, not visible as grain
   o = vec4(col, 1.);
 }`
@@ -98,8 +88,10 @@ onMounted(async () => {
   await nextTick() // .client components render after mount (Nuxt docs): the canvas exists from here
   const c = canvas.value
   if (!c) return
-  const gl = c.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' })
-  if (!gl) return // no WebGL: the CSS wallpaper colour and window surfaces still stand
+  const gc = document.createElement('canvas')
+  const gl = gc.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'low-power' })
+  const wall = c.getContext('2d')
+  if (!gl || !wall) return // no WebGL: the wallpaper colour and window surfaces still stand
   const sh = (type: number, src: string) => {
     const s = gl.createShader(type)!
     gl.shaderSource(s, src); gl.compileShader(s)
@@ -111,49 +103,48 @@ onMounted(async () => {
   gl.linkProgram(prog); gl.useProgram(prog)
   gl.bindVertexArray(gl.createVertexArray())
   const u = (n: string) => gl.getUniformLocation(prog, n)
-  const U = { res: u('uRes'), t: u('uT'), r: u('uR'), wall: u('uWall'), ramp: u('uRamp'), rect: u('uRect'), kind: u('uKind'), gain: u('uGain'), n: u('uN') }
+  const U = { res: u('uRes'), t: u('uT'), ramp: u('uRamp'), kind: u('uKind'), gain: u('uGain') }
 
   const setRamp = (r: string[]) => gl.uniform3fv(U.ramp, r.flatMap(hex))
   setRamp(props.ramp)
   const unwatch = watch(() => props.ramp, setRamp)
 
-  const resize = () => {
-    c.width = Math.round(innerWidth * SCALE); c.height = Math.round(innerHeight * SCALE)
-    gl.viewport(0, 0, c.width, c.height)
-    gl.uniform2f(U.res, c.width, c.height)
+  // Draw one field at w × h device px and copy it onto a 2D canvas (GL's origin is bottom-left).
+  const paint = (ctx: CanvasRenderingContext2D, w: number, h: number, kind: number, gain: number) => {
+    if (gc.width < w || gc.height < h) { gc.width = Math.max(gc.width, w); gc.height = Math.max(gc.height, h) }
+    gl.viewport(0, 0, w, h)
+    gl.uniform2f(U.res, w, h); gl.uniform1f(U.kind, kind); gl.uniform1f(U.gain, gain)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    ctx.drawImage(gc, 0, gc.height - h, w, h, 0, 0, w, h)
   }
-  resize()
-  addEventListener('resize', resize)
+  const fit = (cv: HTMLCanvasElement, cssW: number, cssH: number) => {
+    const w = Math.max(1, Math.round(cssW * SCALE)), h = Math.max(1, Math.round(cssH * SCALE))
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h }
+    return [w, h] as const
+  }
 
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   const lenis = nuxt.$lenis as Lenis | null
   const gains = new WeakMap<HTMLElement, number>()
-  const rects = new Float32Array(MAX * 4), kinds = new Float32Array(MAX), gainArr = new Float32Array(MAX)
   let t = 7, energy = 0
 
   const render = (_time: number, dt: number) => {
     // Scroll is this site's music: speed spins the ripples up, then they settle.
     energy += (Math.min(Math.abs(lenis?.velocity ?? 0) * 0.12, 4) - energy) * 0.06
     if (!still) t += (dt / 1000) * (0.8 + energy)
-    let n = 0
+    gl.uniform1f(U.t, t)
+    paint(wall, ...fit(c, innerWidth, innerHeight), WALL, 1)
     for (const f of fieldWindows) {
-      if (n >= MAX) break
       const b = f.el.getBoundingClientRect()
       if (b.bottom < 0 || b.top > innerHeight || b.width === 0) continue
-      const op = +getComputedStyle(f.el).opacity // fades with the window's pop-in
       const g = (gains.get(f.el) ?? 0.7) + ((f.focused() ? 1 : 0.68) - (gains.get(f.el) ?? 0.7)) * 0.08
       gains.set(f.el, g)
-      rects.set([b.left * SCALE, (innerHeight - b.bottom) * SCALE, b.width * SCALE, b.height * SCALE], n * 4)
-      kinds[n] = FIELD_KINDS.indexOf(f.kind); gainArr[n] = g * op
-      n++
+      // Layout size, not the rect: the rect includes the pop-in's scale.
+      paint(f.ctx, ...fit(f.canvas, f.canvas.clientWidth, f.canvas.clientHeight), FIELD_KINDS.indexOf(f.kind), g)
     }
-    gl.uniform4fv(U.rect, rects); gl.uniform1fv(U.kind, kinds); gl.uniform1fv(U.gain, gainArr); gl.uniform1i(U.n, n)
-    gl.uniform1f(U.t, t)
-    gl.uniform1f(U.r, 14 * SCALE); gl.uniform1f(U.wall, 0.2)
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
-  gsap.ticker.add(render) // after Lenis (motion plugin), so rects are read after the scroll moved
-  stop = () => { gsap.ticker.remove(render); removeEventListener('resize', resize); unwatch() }
+  gsap.ticker.add(render)
+  stop = () => { gsap.ticker.remove(render); unwatch() }
 })
 </script>
 

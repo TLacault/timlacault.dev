@@ -2,26 +2,28 @@
 import gsap from 'gsap'
 import { Flip } from 'gsap/Flip'
 import type Lenis from 'lenis'
-import type { FieldKind } from '~/utils/workspaces'
+import type { FieldKind, FieldWindow } from '~/utils/workspaces'
 
 // A tiled window. The root (.slot) holds the window's place in the grid, so a fullscreen window
 // leaves its tile empty instead of reflowing the others.
-// field: transparent window, <Field> draws that kind of contour field inside it.
+// field: <Field> paints that kind of contour field on the window's own canvas.
 // expand: click to go fullscreen over the workspace (Hyprland fullscreen), Esc or click to tile back.
 // active: has focus when the workspace opens. Focus follows the mouse; on touch the window nearest the middle of the screen takes it.
 const props = defineProps<{ field?: FieldKind, expand?: boolean, order?: number, label?: string, active?: boolean }>()
 const el = ref<HTMLElement>()
+const fx = ref<HTMLCanvasElement>()
 const focus = useState<HTMLElement | null>('focus', () => null)
 const focused = computed(() => !!el.value && focus.value === el.value)
 const full = ref(false)
 
 const take = () => { focus.value = el.value ?? null }
 
-let entry: { el: HTMLElement, kind: FieldKind, focused: () => boolean } | undefined
+let entry: FieldWindow | undefined
 let io: IntersectionObserver | undefined
 onMounted(() => {
   if (props.active) take() // the window that has focus when the workspace opens
-  if (props.field) fieldWindows.add(entry = { el: el.value!, kind: props.field, focused: () => focused.value })
+  const ctx = fx.value?.getContext('2d')
+  if (props.field && ctx) fieldWindows.add(entry = { el: el.value!, canvas: fx.value!, ctx, kind: props.field, focused: () => focused.value })
   if (!matchMedia('(hover: hover)').matches) {
     io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) take() }, { rootMargin: '-45% 0px -45% 0px' })
     io.observe(el.value!)
@@ -51,6 +53,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
       :data-focused="focused || undefined"
       @pointerenter="take"
     >
+      <canvas v-if="field" ref="fx" class="fx" aria-hidden="true" />
       <slot />
       <button v-if="expand" class="hit" :aria-label="full ? 'Close' : label ?? 'Open fullscreen'" :aria-expanded="full" @click="toggle" />
     </div>
@@ -64,7 +67,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
   border-radius: var(--radius); background: var(--surface);
   outline: 1px solid var(--hair); outline-offset: -1px;
 }
-.win.field { background: transparent; }
+.fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 /* Active window: Hyprland's gradient border, turning like its borderangle loop. */
 .win::after {
   content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;

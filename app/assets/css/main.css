@@ -15,13 +15,13 @@
   --ease-io: cubic-bezier(.65, 0, .35, 1);
 
   --radius: 14px;
-  --gap: 10px;
-  --gap-out: 20px;
+  --gap: 12px; /* between tiles, and between the bar and the tiles */
+  --gap-out: 16px; /* screen edge */
   --bar: 54px;
 
   color-scheme: dark;
 }
-@media (max-width: 767px) { :root { --gap: 8px; --gap-out: 12px; --bar: 58px; } }
+@media (max-width: 767px) { :root { --gap: 10px; --gap-out: 12px; --bar: 58px; } }
 
 @property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
 @keyframes border-turn { to { --angle: 360deg; } }
@@ -63,8 +63,14 @@ img { display: block; max-width: 100%; }
 /* Workspace switch: Hyprland's sideways slide. Only the workspace (main) moves; the bar stays.
    html.ws-vt and data-dir are set by plugins/workspaces.client.ts around the navigation. */
 html.ws-vt main { view-transition-name: ws; }
+html.ws-vt .bar { view-transition-name: bar; } /* own layer, painted above the sliding workspace, never moves */
 html.ws-vt::view-transition-old(root), html.ws-vt::view-transition-new(root) { animation: none; }
-::view-transition-group(ws) { animation: none; }
+::view-transition-group(ws), ::view-transition-group(bar), ::view-transition-old(bar) { animation: none; }
+::view-transition-old(bar) { display: none; }
+/* Windows slide out of view at the bar's edge, not under it. */
+::view-transition-group(ws) { clip-path: inset(0 0 0 calc(var(--bar) + var(--gap-out) + var(--gap))); }
+@media (max-width: 767px) { ::view-transition-group(ws) { clip-path: inset(0 0 calc(var(--bar) + var(--gap-out) + var(--gap)) 0); } }
+::view-transition-new(bar) { animation: none; }
 ::view-transition-old(ws) { animation: ws-out .42s var(--ease-push) both; }
 ::view-transition-new(ws) { animation: ws-in .42s var(--ease-push) both; }
 html[data-dir='prev']::view-transition-old(ws) { animation-name: ws-out-prev; }

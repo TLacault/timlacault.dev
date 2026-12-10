@@ -10,19 +10,18 @@ useHead(() => ({
 </script>
 
 <template>
-  <Bar />
+  <Field :ramp="ws.ramp" />
   <main>
-    <Field :ramp="ws.ramp" />
     <NuxtPage />
   </main>
+  <Bar />
 </template>
 
 <style scoped>
 main {
-  position: relative;
+  position: relative; z-index: 1;
   padding: var(--gap-out) var(--gap-out) var(--gap-out) calc(var(--bar) + var(--gap-out) + var(--gap));
 }
-main > :not(.field) { position: relative; z-index: 1; }
 @media (max-width: 767px) {
   main { padding: var(--gap-out) var(--gap-out) calc(var(--bar) + var(--gap-out) * 2); }
 }
