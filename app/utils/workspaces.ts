@@ -30,7 +30,7 @@ export const wsVars = (w: Workspace) => Object.fromEntries([...w.ramp.map((c, i)
 
 // Field windows register here with their own canvas; <Field> paints into it every frame. Plain Set on purpose: it changes
 // as windows mount and unmount and nothing should re-render because of it.
-export type FieldKind = 'arcs' | 'rings' | 'blobs' | 'fan'
-export const FIELD_KINDS: FieldKind[] = ['arcs', 'rings', 'blobs', 'fan']
+export type FieldKind = 'arcs' | 'rings' | 'blobs' | 'fan' | 'wall' | 'pool' | 'pebbles' // index = shader kind; 4 is the wallpaper
+export const FIELD_KINDS: FieldKind[] = ['arcs', 'rings', 'blobs', 'fan', 'wall', 'pool', 'pebbles']
 export interface FieldWindow { el: HTMLElement, canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, kind: FieldKind, focused: () => boolean, ramp: () => string[] | undefined }
 export const fieldWindows = new Set<FieldWindow>()

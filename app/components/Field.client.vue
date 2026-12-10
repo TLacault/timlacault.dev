@@ -59,6 +59,27 @@ vec3 field(float k, vec2 q, float a, float t) {
     }
     return bands(log(s) * 2.6 - t * .26, smoothstep(1.1, 4., s), 0.);
   }
+  if (k > 4.5 && k < 5.5) { // pool: two big nested contour eyes along the right edge, kept low behind text
+    float s = 0.;
+    for (int i = 0; i < 2; i++) {
+      float fi = float(i);
+      vec2 c = vec2(a * .5 - .02 + sin(t * .17 + fi * 2.4) * .07, (fi < .5 ? .3 : -.28) + cos(t * .13 + fi) * .06);
+      s += .1 / (dot(q - c, q - c) + .015);
+    }
+    return bands(log(s) * 2.2 - t * .22, smoothstep(.9, 3.4, s), 0.) * .72;
+  }
+  if (k > 5.5) { // pebbles: the same contours around five long pebbles slowly circling near the right edge
+    float s = 0.;
+    for (int i = 0; i < 5; i++) {
+      float fi = float(i), w = t * .07 + fi * 1.2566;
+      vec2 c = vec2(a * .5 + .02, .2) + vec2(cos(w), sin(w)) * .24;
+      vec2 d = q - c;
+      float r = fi * .9 + t * .05; // each pebble's long axis turns on its own
+      d = mat2(cos(r), -sin(r), sin(r), cos(r)) * d * vec2(.55, 1.6);
+      s += .022 / (dot(d, d) + .006);
+    }
+    return bands(log(s) * 2.4 - t * .24, smoothstep(1., 3.6, s), .03) * .6;
+  }
   // fan: leaning petals from the bottom-right corner (text sits on the left)
   vec2 p = q - vec2(a * .5 + .15, -.65);
   float r = length(p), ang = atan(p.y, p.x);
@@ -69,7 +90,7 @@ void main() {
   vec2 px = gl_FragCoord.xy;
   vec2 q = (px - uRes * .5) / uRes.y; // centred, in units of the height
   float a = uRes.x / uRes.y;
-  vec3 col = uKind > 3.5
+  vec3 col = abs(uKind - 4.) < .5
     ? vec3(.047, .047, .055) + field(2., (q - vec2(0., uShift)) * .7, a, uT * .4) * .2 // wallpaper: slow blobs, kept dim, drifting at a fraction of the scroll
     : vec3(.086, .086, .094) + field(uKind, q, a, uT) * uGain;
   col += (hash(floor(px)) - .5) / 255.; // static dither against banding, not visible as grain

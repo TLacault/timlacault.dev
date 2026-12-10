@@ -14,7 +14,7 @@ const presence = usePresence()
 const root = useTemplateRef<HTMLElement>('root')
 useGsap(root, (mm) => {
   mm.add(MOTION_OK, () => {
-    for (const img of root.value!.querySelectorAll<HTMLElement>('.p-shot img, .p-third img, .p-half img, .site-in img')) {
+    for (const img of root.value!.querySelectorAll<HTMLElement>('.p-shot img, .site-in img')) {
       gsap.fromTo(img, { yPercent: -4, scale: 1.1 }, { yPercent: 4, scale: 1.1, ease: 'none', scrollTrigger: { trigger: img.closest('.win'), start: 'top bottom', end: 'bottom top', scrub: true } })
     }
   })
@@ -84,8 +84,8 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
       <Win expand class="p-shot wide" :label="t('Open Badminton Records screenshot', 'Agrandir la capture de Badminton Records')">
         <img :src="badminton.images[0]" :alt="t('Badminton Records: a match with the live scoreboard over the video', 'Badminton Records : un match avec le score en direct sur la vidéo')" width="1600" height="907" loading="lazy">
       </Win>
-      <Win class="p-info" :order="1">
-        <div class="info">
+      <Win field="pebbles" class="p-info" :order="1">
+        <div class="info on-field">
           <p class="accent year">{{ badminton.year }}</p>
           <h3 class="headline title">{{ badminton.title }}</h3>
           <p class="chrome meta">{{ L(badminton.kind) }} · {{ L(badminton.role) }}</p>
@@ -97,13 +97,10 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
           </div>
         </div>
       </Win>
-      <Win v-for="(img, i) in badminton.images.slice(1, 4)" :key="img" expand class="p-third" :order="i" :label="t('Open screenshot', 'Agrandir la capture')">
-        <img :src="img" alt="" width="1600" height="900" loading="lazy">
-      </Win>
     </section>
 
     <section class="tiles project flip">
-      <Win field="blobs" class="p-info" :order="0">
+      <Win field="pool" class="p-info" :order="0">
         <div class="info on-field">
           <p class="accent year">{{ mobilit.year }}</p>
           <h3 class="headline title">{{ mobilit.title }}</h3>
@@ -118,9 +115,6 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
       </Win>
       <Win expand class="p-shot wide" :order="1" :label="t('Open Mobilit\'Eirb screenshot', 'Agrandir la capture de Mobilit\'Eirb')">
         <img :src="mobilit.images[0]" :alt="t('Mobilit\'Eirb: a student mobility and the carbon footprint of each leg', 'Mobilit\'Eirb : une mobilité étudiante et l\'empreinte carbone de chaque étape')" width="1600" height="905" loading="lazy">
-      </Win>
-      <Win v-for="(img, i) in mobilit.images.slice(1, 3)" :key="img" expand class="p-half" :order="i" :label="t('Open screenshot', 'Agrandir la capture')">
-        <img :src="img" alt="" width="1600" height="900" loading="lazy">
       </Win>
     </section>
 
@@ -219,9 +213,7 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
 .p-info { grid-column: 9 / 13; }
 .flip .p-info { grid-column: 1 / 5; grid-row: 1; }
 .flip .wide { grid-column: 5 / 13; }
-.p-third { grid-column: span 4; aspect-ratio: 16 / 9; }
-.p-half { grid-column: span 6; aspect-ratio: 16 / 9; }
-.media img, .p-shot img, .p-third img, .p-half img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.media img, .p-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 :deep(.win.full) img { object-fit: contain; object-position: center; background: var(--surface); transform: none !important; }
 
 .info { height: 100%; display: flex; flex-direction: column; gap: 12px; padding: clamp(22px, 2.2vw, 34px); }
@@ -280,7 +272,6 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
   .hero, .avail { grid-column: 1 / -1; grid-row: auto; }
   .now { grid-column: 1; grid-row: auto; }
   .push { grid-column: 2; grid-row: auto; }
-  .p-third, .p-half { grid-column: span 12; }
   .more-in { flex-direction: column; align-items: start; justify-content: center; }
   .site { grid-column: 1 / -1; }
 }
