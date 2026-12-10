@@ -13,6 +13,7 @@ useHead(() => ({
   <Field :ramp="ws.ramp" />
   <main>
     <NuxtPage />
+    <Foot />
   </main>
   <Bar />
   <Osd />

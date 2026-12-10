@@ -48,7 +48,7 @@ img { display: block; max-width: 100%; }
 ::selection { background: var(--key); color: #111; }
 :focus-visible { outline: 2px solid var(--key); outline-offset: 3px; }
 
-.display { font-weight: 800; letter-spacing: -.045em; line-height: .95; text-wrap: balance; }
+.display { font-weight: 800; letter-spacing: -.045em; line-height: 1.06; text-wrap: balance; }
 .accent { font-weight: 250; letter-spacing: -.05em; line-height: .9; font-variant-numeric: tabular-nums; }
 .chrome { font: 600 13px/1.25 var(--sans); letter-spacing: .005em; font-variant-numeric: tabular-nums; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

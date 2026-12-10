@@ -27,7 +27,7 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
     <!-- First screen -->
     <section class="tiles screen">
       <Win field="arcs" class="hero" :order="0" active>
-        <Mark3D :ramp="workspaces[0]!.ramp" />
+        <Mark3D :ramp="workspaces[0]!.ramp" mode="hero" />
         <div class="hero-in">
           <h1 class="display name" v-reveal.rise="1">Tim Lacault</h1>
           <p class="lede" v-reveal.rise="2">{{ t('Software engineer in Bordeaux. I build websites that feel alive.', 'Ingénieur logiciel à Bordeaux. Je construis des sites qui ont du vivant.') }}</p>
@@ -165,10 +165,6 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
       </Win>
     </section>
 
-    <footer class="foot chrome">
-      <span>Tim Lacault · Bordeaux · 2026</span>
-      <a href="/resume_tim_lacault.pdf" target="_blank">{{ t('Résumé (PDF)', 'CV (PDF)') }}</a>
-    </footer>
   </div>
 </template>
 
@@ -278,8 +274,6 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 .close { grid-column: 1 / -1; height: min(78vh, 720px); margin-top: clamp(140px, 22vh, 260px); }
 .close-h { font-size: clamp(2.6rem, 5.6vw, 6rem); color: var(--key); max-width: 14ch; }
 
-.foot { display: flex; justify-content: space-between; gap: 16px; padding: 18px clamp(8px, 2vw, 28px) 4px; color: var(--fg-2); }
-.foot a { color: var(--fg); text-underline-offset: 4px; }
 
 @media (max-width: 1023px) {
   .screen { grid-template-rows: repeat(6, minmax(0, 1fr)); }
