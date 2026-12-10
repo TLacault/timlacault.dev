@@ -10,6 +10,7 @@ export interface Project {
   stack: string[]
   live?: string
   demo?: string
+  repo?: string
   images: string[]
   sections: { title: Txt, body?: Txt, points?: Txt[] }[]
 }
@@ -84,6 +85,31 @@ export const projects: Project[] = [
       ] },
     ],
   },
+  {
+    slug: 'vitre',
+    title: 'Vitre',
+    year: '2026',
+    role: { en: 'Solo', fr: 'Solo' },
+    kind: { en: 'Browser extension', fr: 'Extension de navigateur' },
+    tagline: { en: 'A new tab made of frosted glass, over ASCII animals, your own pictures or a living gradient. No feed, no account.', fr: 'Un nouvel onglet en verre dépoli, sur des animaux en ASCII, vos photos ou un dégradé vivant. Pas de fil, pas de compte.' },
+    stack: ['React', 'TypeScript', 'Vite'],
+    repo: 'https://github.com/TLacault/vitre',
+    images: shots('vitre', 5),
+    sections: [
+      { title: { en: 'Overview', fr: 'En bref' }, body: {
+        en: 'A browser extension for Brave, Chrome and Firefox that replaces the new tab page with a quiet pane of glass: a clock, a search bar and your favourite sites, each one a piece of glass blurring what is behind it. Open source, MIT.',
+        fr: "Une extension pour Brave, Chrome et Firefox qui remplace la page du nouvel onglet par une vitre calme : une horloge, une barre de recherche et vos sites favoris, chacun en verre floutant ce qu'il y a derrière. Open source, MIT." } },
+      { title: { en: 'What it does', fr: 'Ce que ça fait' }, points: [
+        { en: 'ASCII animals drawn in characters drift behind the glass: butterflies, koi, jellyfish and four more, five moods, and a click startles them.', fr: 'Des animaux dessinés en caractères ASCII dérivent derrière la vitre : papillons, koïs, méduses et quatre autres, cinq ambiances, et un clic les fait fuir.' },
+        { en: 'Your own pictures, cached in the browser so a new tab opens instantly, even offline, or a mesh gradient in nine palettes.', fr: "Vos propres photos, gardées dans le navigateur pour qu'un onglet s'ouvre instantanément, même hors ligne, ou un dégradé en neuf palettes." },
+        { en: 'Frost, tint, saturation, rim light and roundness, all live as you drag; a clock cut out of the glass itself.', fr: "Givre, teinte, saturation, reflet et arrondi, en direct pendant qu'on règle ; une horloge découpée dans le verre." },
+        { en: 'Favourite sites as glass buttons, with 3,500 brand marks and 1,600 icons to search from.', fr: 'Les sites favoris en boutons de verre, avec 3 500 logos de marques et 1 600 icônes à chercher.' },
+      ] },
+      { title: { en: 'Architecture', fr: 'Architecture' }, body: {
+        en: 'Vite, React 18 and TypeScript, packaged as a Manifest V3 extension that overrides the new tab. The glass and every control are its own CSS and components, the gradient a WebGL shader. One script zips the build and submits it to the Chrome and Firefox stores.',
+        fr: "Vite, React 18 et TypeScript, empaquetés en extension Manifest V3 qui remplace le nouvel onglet. Le verre et chaque contrôle sont ses propres CSS et composants, le dégradé un shader WebGL. Un script zippe le build et l'envoie aux boutiques Chrome et Firefox." } },
+    ],
+  },
 ]
 
 // Sites built for local businesses (web_agency/clients), hero screenshots in /clients/<slug>.webp.
@@ -118,3 +144,28 @@ const clientList: { slug: string, name: string, trade: Txt }[] = [
 // Live on Vercel (Tim, 2026-11-03: these stay up). Two projects got a suffixed domain.
 const domains: Record<string, string> = { 'nguyen-nails': 'nguyen-nails-lemon', 'see-you': 'see-you-three' }
 export const clients = clientList.map((c) => ({ ...c, url: `https://${domains[c.slug] ?? c.slug}.vercel.app` }))
+
+// Smaller builds, without screenshots: each wears its own contour field on the projects workspace.
+export interface Side { slug: string, title: string, year: string, kind: Txt, tagline: Txt, stack: string[], link?: string }
+export const side: Side[] = [
+  { slug: 'midnight-crypt', title: 'Midnight Crypt', year: '2026', kind: { en: 'Party game', fr: 'Jeu de soirée' },
+    tagline: { en: 'A 3D Halloween board game for 2 to 10 players, on a wide screen with a two-button remote: physics dice, a narrator, synthesized sound.', fr: 'Un jeu de plateau 3D d’Halloween pour 2 à 10 joueurs, sur grand écran avec une télécommande à deux boutons : dés physiques, un narrateur, du son synthétisé.' },
+    stack: ['Svelte', 'three.js', 'TypeScript'] },
+  { slug: 'facilit', title: "Facili'T", year: '2026', kind: { en: 'Hackathon · Keolis × TBMouv Lab', fr: 'Hackathon · Keolis × TBMouv Lab' },
+    tagline: { en: 'Helping seniors prepare and follow a tram or bus trip in Bordeaux without the stress: guided trips on a map, a field survey at the stops, a pitch film.', fr: 'Aider les seniors à préparer et suivre un trajet en tram ou en bus à Bordeaux sans stress : trajets guidés sur une carte, une enquête aux arrêts, un film de pitch.' },
+    stack: ['Nuxt', 'Tailwind 4', 'MapLibre'], link: 'https://tlacault.github.io/keolis/' },
+  { slug: 'dsa-coach', title: 'DSA Coach', year: '2026', kind: { en: 'Learning tool', fr: 'Outil d’apprentissage' },
+    tagline: { en: 'A visual course for technical interviews: C++23 problems with tests, step-by-step animations of each algorithm, spaced review and a skill tree.', fr: 'Un cours visuel pour les entretiens techniques : des problèmes en C++23 avec tests, chaque algorithme animé pas à pas, des révisions espacées et un arbre de compétences.' },
+    stack: ['C++', 'TypeScript', 'Nuxt', 'GSAP'] },
+  { slug: 'the-grid', title: 'The Grid', year: '2026', kind: { en: 'Personal tool', fr: 'Outil perso' },
+    tagline: { en: 'My command centre: the day at a glance (agenda, weather, music) and a voice assistant built on the Claude Agent SDK.', fr: 'Mon centre de contrôle : la journée d’un coup d’œil (agenda, météo, musique) et un assistant vocal construit sur le Claude Agent SDK.' },
+    stack: ['Nuxt', 'TypeScript', 'GSAP', 'Claude'] },
+]
+
+// Bespoke builds beyond shop fronts (freelance workspace).
+export const bespoke = {
+  slug: 'gael-lacault', title: 'Gaël Lacault', url: 'https://gael-lacault.vercel.app', images: shots('gael-lacault', 3),
+  kind: { en: 'Two-sided portfolio', fr: 'Portfolio à deux faces' } as Txt,
+  tagline: { en: 'For an event organiser and martial-arts instructor: an 80s rock festival on one side, Jeet Kune Do in black, white and red on the other, split by a seam that follows the pointer.', fr: 'Pour un organisateur d’événements et instructeur d’arts martiaux : un festival rock années 80 d’un côté, le Jeet Kune Do en noir, blanc et rouge de l’autre, séparés par une couture qui suit le pointeur.' } as Txt,
+  stack: ['Nuxt', 'Tailwind 4', 'GSAP'],
+}

@@ -83,33 +83,13 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
         <div class="zoom"><img :src="badminton.images[0]" :alt="t('Badminton Records: a match with the live scoreboard over the video', 'Badminton Records : un match avec le score en direct sur la vidéo')" width="1600" height="907" loading="lazy"></div>
       </Win>
       <Win field="pebbles" class="p-info" :order="1">
-        <div class="info on-field">
-          <p class="accent year">{{ badminton.year }}</p>
-          <h3 class="headline title">{{ badminton.title }}</h3>
-          <p class="chrome meta">{{ L(badminton.kind) }} · {{ L(badminton.role) }}</p>
-          <p class="body">{{ L(badminton.tagline) }}</p>
-          <ul class="stack chrome"><li v-for="s in badminton.stack" :key="s"><svg v-if="TECH[s]" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" :d="TECH[s]" /></svg>{{ s }}</li></ul>
-          <div class="links">
-            <a :href="badminton.live" class="pill accent" target="_blank" rel="noopener">{{ t('Live site', 'Le site') }}<Arrow out /></a>
-            <a :href="badminton.demo" class="pill" target="_blank" rel="noopener">{{ t('Demo', 'Démo') }}<Arrow out /></a>
-          </div>
-        </div>
+        <ProjectInfo :p="badminton" />
       </Win>
     </section>
 
     <section class="tiles project flip">
       <Win field="pool" class="p-info" :order="0">
-        <div class="info on-field">
-          <p class="accent year">{{ mobilit.year }}</p>
-          <h3 class="headline title">{{ mobilit.title }}</h3>
-          <p class="chrome meta">{{ L(mobilit.kind) }} · {{ L(mobilit.role) }}</p>
-          <p class="body">{{ L(mobilit.tagline) }}</p>
-          <ul class="stack chrome"><li v-for="s in mobilit.stack" :key="s"><svg v-if="TECH[s]" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" :d="TECH[s]" /></svg>{{ s }}</li></ul>
-          <div class="links">
-            <a :href="mobilit.live" class="pill accent" target="_blank" rel="noopener">{{ t('Live site', 'Le site') }}<Arrow out /></a>
-            <a :href="mobilit.demo" class="pill" target="_blank" rel="noopener">{{ t('Demo', 'Démo') }}<Arrow out /></a>
-          </div>
-        </div>
+        <ProjectInfo :p="mobilit" />
       </Win>
       <Win class="p-shot wide" :order="1">
         <div class="zoom"><img :src="mobilit.images[0]" :alt="t('Mobilit\'Eirb: a student mobility and the carbon footprint of each leg', 'Mobilit\'Eirb : une mobilité étudiante et l\'empreinte carbone de chaque étape')" width="1600" height="905" loading="lazy"></div>
@@ -210,18 +190,6 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
 .p-shot:hover .zoom { scale: 1.05; }
 :deep(.win.full) img { object-fit: contain; object-position: center; background: var(--surface); transform: none !important; }
 
-.info { height: 100%; display: flex; flex-direction: column; gap: 12px; padding: clamp(22px, 2.2vw, 34px); }
-.year { font-size: clamp(56px, 6vw, 96px); color: var(--key); }
-.title { font-weight: 800; font-size: clamp(28px, 2.6vw, 42px); line-height: 1; letter-spacing: -.035em; margin-top: auto; }
-.meta { color: var(--fg-2); }
-.body { font-size: 16px; color: var(--fg-2); text-wrap: pretty; }
-.on-field .body, .on-field .meta { color: var(--fg); }
-.stack { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.stack li { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 10px; border-radius: 999px; background: var(--raised); }
-.stack svg { width: 14px; height: 14px; color: var(--key); }
-.on-field .stack li { background: var(--scrim); }
-.links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.links .pill { height: 44px; padding: 0 20px; font-size: 15px; }
 
 .more { grid-column: 1 / -1; height: clamp(180px, 26vh, 260px); }
 .more-in { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 clamp(24px, 4vw, 56px); color: var(--fg); text-decoration: none; }
