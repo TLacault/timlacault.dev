@@ -6,7 +6,8 @@ import gsap from 'gsap'
 // keep moving and every workspace tints the logo its own way.
 //   hero:   once the loader hands over (tl:ready) the pieces start locked together behind the name, then
 //           drift apart to float around it at different depths, spreading further as you scroll.
-//   footer: the pieces come tumbling from all sides and lock together as the footer scrolls into view.
+//   footer: the pieces come tumbling from all sides and lock together as the page nears its bottom (whole
+//           once it's reached); the pointer on the logo bursts it apart, floating, until it leaves.
 //   icon:   locked together, swaying slowly (the bar).
 //   loader: the pieces fly in and lock each time `run` changes; renders only while `active`.
 // Mouse and scroll move the camera and the pieces: the depth gives the parallax. three.js loads on demand;
@@ -22,7 +23,7 @@ const SCATTER: Record<string, Record<string, [number, number, number]>> = {
 }
 SCATTER.loader = SCATTER.footer!
 SCATTER.icon = SCATTER.hero!
-const CAM_Z = { hero: 10, footer: 12, icon: 4.4, loader: 5.4 }
+const CAM_Z = { hero: 10, footer: 8.5, icon: 4.4, loader: 5.4 }
 
 let stop = () => {}
 onBeforeUnmount(() => stop())
@@ -68,9 +69,9 @@ onMounted(async () => {
   camera.position.z = camZ
 
   const material = new THREE.MeshPhysicalMaterial({
-    color: 0x2c2c33, metalness: 1, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.04, // black chrome: a dark mirror
+    color: 0x3a3a42, metalness: 0.6, roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.12, // between matte and mirror: satin black
   })
-  const group = new THREE.Group() // footer: the logo sits in the window's upper right, clear of the text
+  const group = new THREE.Group()
   scene.add(group)
   const pieces = LOGO.map((p, i) => {
     const shape = new THREE.Shape(p.points.map(([x, y]) => new THREE.Vector2(x, y)))
@@ -104,8 +105,8 @@ onMounted(async () => {
   if (props.mode === 'loader') flyIn()
   const unrun = watch(() => props.run, () => props.mode === 'loader' && flyIn())
 
-  const pointer = { x: 0, y: 0 }, eased = { x: 0, y: 0 }
-  const onMove = (e: PointerEvent) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1 }
+  const pointer = { x: 0, y: 0, px: -1e4, py: -1e4 }, eased = { x: 0, y: 0 }, burst = { k: 0, on: false }
+  const onMove = (e: PointerEvent) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; pointer.px = e.clientX; pointer.py = e.clientY }
   addEventListener('pointermove', onMove)
 
   let visible = true
@@ -122,12 +123,20 @@ onMounted(async () => {
     const r = el.getBoundingClientRect()
     let away = 0
     if (props.mode === 'hero') away = Math.min(Math.max(-r.top / r.height, 0), 1) // 0 → 1 as the hero scrolls out
-    else if (props.mode === 'footer' && !still) state.open = 1 - smooth(Math.min(Math.max((innerHeight - r.top) / (r.height * 0.95), 0), 1))
+    else if (props.mode === 'footer' && !still) {
+      const left = document.documentElement.scrollHeight - innerHeight - scrollY // px to the bottom
+      state.open = Math.max(smooth(Math.min(Math.max(left / (innerHeight * 0.9), 0), 1)), burst.k)
+      // Pointer on the logo (a circle around its centre, on screen): burst apart.
+      const cx = r.left + r.width / 2 + (group.position.x / viewW) * r.width, cy = r.top + r.height / 2 - (group.position.y / viewH) * r.height
+      const on = Math.hypot(pointer.px - cx, pointer.py - cy) < (r.height / viewH) * 1.25 * fit
+      if (on !== burst.on) { burst.on = on; gsap.to(burst, { k: on ? 0.3 : 0, duration: on ? 0.9 : 1.2, ease: on ? 'expo.out' : 'expo.inOut', overwrite: true }) }
+    }
     const tilt = props.mode === 'icon' ? 0 : 1
     camera.position.x = eased.x * 0.6 * tilt; camera.position.y = (-eased.y * 0.4 + away * 0.8) * tilt
     camera.lookAt(0, away * 0.8, 0)
     const k = state.open
-    if (props.mode === 'footer') group.position.set(viewW * 0.25, viewH * 0.1, 0)
+    // footer: the logo sits in the close's right part (wide window) or its top (narrow)
+    if (props.mode === 'footer') camera.aspect > 1.2 ? group.position.set(viewW * 0.27, 0, 0) : group.position.set(0, viewH * 0.24, 0)
     // Locked together, the logo turns slowly as one object and leans toward the pointer.
     const turn = props.mode === 'icon' ? Math.sin(t * 0.5) * 0.6 : Math.sin(t * 0.45) * 0.35 + eased.x * 0.35
     group.rotation.set((1 - k) * eased.y * 0.25 * tilt, (1 - k) * turn, 0)

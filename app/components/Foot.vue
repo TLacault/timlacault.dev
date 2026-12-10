@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The footer, on every workspace, filling the last screen exactly. On top, the close: the question and the
-// ways to answer it. Below, three windows of one height: the next workspace (a moving field, the logo's
-// pieces flying back together as you reach the bottom, and the way on), the workspaces, and elsewhere.
+// ways to answer it, beside the 3D logo whose pieces fly back together as you near the bottom (whole when
+// you reach it) and burst apart when the pointer is on it. Below, three windows of one height: the next
+// workspace (its field in that workspace's colours, and the way on), the workspaces, and elsewhere.
 const { t, L } = useLang()
 const route = useRoute()
 const ws = computed(() => wsOf(route.path))
@@ -19,6 +20,7 @@ const top = () => {
 <template>
   <footer class="foot">
     <Win field="arcs" class="f-close" :order="0">
+      <Mark3D :ramp="ws.ramp" mode="footer" />
       <div class="f-close-in">
         <h2 class="display f-q" v-reveal.rise="1">{{ t('A project, or an internship?', 'Un projet, ou un stage ?') }}</h2>
         <p class="f-lede" v-reveal.rise="2">{{ t('Tell me about it. French or English, both work.', 'Parlez-m’en. En français ou en anglais.') }}</p>
@@ -30,11 +32,10 @@ const top = () => {
       </div>
     </Win>
 
-    <Win field="fan" class="f-next" :order="1">
-      <Mark3D :ramp="ws.ramp" mode="footer" />
+    <Win field="fan" class="f-next" :order="1" :ramp="next.ramp">
       <NuxtLink :to="next.path" class="f-next-in" :style="wsVars(next)">
         <span class="chrome f-label">{{ next.n === 1 ? t('Back to', 'Retour à') : t('Next', 'Ensuite') }}</span>
-        <span class="f-next-name">{{ L(next.label) }}<kbd>{{ next.n }}</kbd><Arrow class="f-arrow" /></span>
+        <span class="f-next-name">{{ L(next.label) }}<Arrow class="f-arrow" /></span>
       </NuxtLink>
     </Win>
 
@@ -82,18 +83,18 @@ const top = () => {
 .f-else { grid-column: 10 / 13; }
 
 .f-close-in {
-  position: relative; z-index: 1; height: 100%; display: grid; place-content: center; justify-items: center; gap: 22px;
-  padding: 40px clamp(24px, 5vw, 72px); text-align: center;
+  position: relative; z-index: 1; height: 100%; display: grid; align-content: center; justify-items: start; gap: 22px;
+  padding: 40px 42% 40px clamp(28px, 5vw, 80px); pointer-events: none;
 }
+.f-close-in > * { pointer-events: auto; }
 .f-q { font-size: clamp(2.6rem, 5.6vw, 6rem); color: var(--key); max-width: 14ch; }
 .f-lede { max-width: 30ch; font-size: clamp(18px, 1.45vw, 22px); line-height: 1.35; color: var(--key); text-wrap: balance; }
-.f-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; }
+.f-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 
 .f-label { color: var(--fg-2); }
 .f-in, .f-next-in { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; padding: clamp(18px, 1.8vw, 26px); }
 .f-next-in { color: var(--key); text-decoration: none; }
 .f-next-name { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: clamp(30px, 3vw, 46px); letter-spacing: -.035em; line-height: 1.06; }
-.f-next-name kbd { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 7px; background: var(--scrim); color: var(--fg); font: 700 12px/1 var(--sans); letter-spacing: 0; }
 .f-arrow { width: 26px; height: 26px; transition: translate .35s var(--ease-out); }
 .f-next-in:hover .f-arrow { translate: 6px 0; }
 
@@ -114,7 +115,8 @@ const top = () => {
 
 @media (max-width: 1023px) {
   .foot { height: auto; min-height: 0; grid-template-rows: none; }
-  .f-close { height: 70vh; }
+  .f-close { height: 86vh; }
+  .f-close-in { align-content: end; padding: 40% 24px 28px; }
   .f-next { grid-column: 1 / -1; height: 240px; }
   .f-nav, .f-else { grid-column: span 6; }
 }

@@ -141,7 +141,10 @@ onMounted(async () => {
       const g = (gains.get(f.el) ?? 0.7) + ((f.focused() ? 1 : 0.68) - (gains.get(f.el) ?? 0.7)) * 0.08
       gains.set(f.el, g)
       // Layout size, not the rect: the rect includes the pop-in's scale.
+      const own = f.ramp()
+      if (own) setRamp(own)
       paint(f.ctx, ...fit(f.canvas, f.canvas.clientWidth, f.canvas.clientHeight), FIELD_KINDS.indexOf(f.kind), g)
+      if (own) setRamp(props.ramp)
     }
   }
   gsap.ticker.add(render)

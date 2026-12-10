@@ -9,7 +9,8 @@ import type { FieldKind, FieldWindow } from '~/utils/workspaces'
 // field: <Field> paints that kind of contour field on the window's own canvas.
 // expand: click to go fullscreen over the workspace (Hyprland fullscreen), Esc or click to tile back.
 // active: has focus when the workspace opens. Focus follows the mouse; on touch the window nearest the middle of the screen takes it.
-const props = defineProps<{ field?: FieldKind, expand?: boolean, order?: number, label?: string, active?: boolean }>()
+// ramp: paint the field in another colourway than the workspace's (the footer's next-workspace window).
+const props = defineProps<{ field?: FieldKind, expand?: boolean, order?: number, label?: string, active?: boolean, ramp?: string[] }>()
 const el = ref<HTMLElement>()
 const fx = ref<HTMLCanvasElement>()
 const focus = useState<HTMLElement | null>('focus', () => null)
@@ -23,7 +24,7 @@ let io: IntersectionObserver | undefined
 onMounted(() => {
   if (props.active) take() // the window that has focus when the workspace opens
   const ctx = fx.value?.getContext('2d')
-  if (props.field && ctx) fieldWindows.add(entry = { el: el.value!, canvas: fx.value!, ctx, kind: props.field, focused: () => focused.value })
+  if (props.field && ctx) fieldWindows.add(entry = { el: el.value!, canvas: fx.value!, ctx, kind: props.field, focused: () => focused.value, ramp: () => props.ramp })
   if (!matchMedia('(hover: hover)').matches) {
     io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) take() }, { rootMargin: '-45% 0px -45% 0px' })
     io.observe(el.value!)

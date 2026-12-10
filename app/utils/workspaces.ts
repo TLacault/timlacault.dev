@@ -32,5 +32,5 @@ export const wsVars = (w: Workspace) => Object.fromEntries([...w.ramp.map((c, i)
 // as windows mount and unmount and nothing should re-render because of it.
 export type FieldKind = 'arcs' | 'rings' | 'blobs' | 'fan'
 export const FIELD_KINDS: FieldKind[] = ['arcs', 'rings', 'blobs', 'fan']
-export interface FieldWindow { el: HTMLElement, canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, kind: FieldKind, focused: () => boolean }
+export interface FieldWindow { el: HTMLElement, canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, kind: FieldKind, focused: () => boolean, ramp: () => string[] | undefined }
 export const fieldWindows = new Set<FieldWindow>()
