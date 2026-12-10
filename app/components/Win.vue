@@ -74,7 +74,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
 /* Active window: Hyprland's gradient border, turning like its borderangle loop. */
 .win::after {
   content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
-  border-radius: inherit; padding: 1.5px;
+  border-radius: inherit; padding: 3px;
   background: conic-gradient(from var(--angle), var(--r3), var(--r5), var(--r6), var(--r7), var(--r4), var(--r3));
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   opacity: 0; transition: opacity .25s var(--ease-out);

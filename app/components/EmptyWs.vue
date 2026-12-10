@@ -9,7 +9,7 @@ const w = computed(() => wsOf(route.path))
   <section class="empty">
     <h1 class="display" v-reveal.rise>{{ L(w.label) }}</h1>
     <p v-reveal.rise="1">{{ t('This workspace is still being tiled.', 'Cet espace est encore en cours d’agencement.') }}</p>
-    <NuxtLink to="/" class="pill" v-reveal.rise="2"><kbd>1</kbd>{{ t('Back to Me', 'Retour à Moi') }}</NuxtLink>
+    <NuxtLink to="/" class="pill" v-reveal.rise="2"><kbd>1</kbd>{{ t('Back to Home', 'Retour à l’accueil') }}</NuxtLink>
   </section>
 </template>
 

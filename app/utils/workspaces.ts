@@ -13,7 +13,7 @@ const ICONS = {
 }
 
 export const workspaces: Workspace[] = [
-  { n: 1, icon: ICONS.home, path: '/', label: { en: 'Me', fr: 'Moi' }, key: '#ada2ff',
+  { n: 1, icon: ICONS.home, path: '/', label: { en: 'Home', fr: 'Accueil' }, key: '#ada2ff',
     ramp: ['#1b1736', '#3b2c8f', '#5a4be0', '#4b86f2', '#3ec7da', '#5ee3a1', '#c7f36b', '#f5f2b4'] },
   { n: 2, icon: ICONS.layers, path: '/projects', label: { en: 'Projects', fr: 'Projets' }, key: '#ff9a8a',
     ramp: ['#2a1316', '#6d1e2e', '#c2394d', '#f0665a', '#ff9b5d', '#ffd17b', '#ffeac6', '#bba8ff'] },

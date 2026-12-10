@@ -27,7 +27,14 @@ export function useCal() {
     }
   })(w, 'https://app.cal.com/embed/embed.js', 'init')
   w.Cal('init', NS, { origin: 'https://cal.com' })
-  w.Cal.ns[NS]('ui', { theme: 'dark', cssVarsPerTheme: { dark: { 'cal-brand': '#4d7cff' } }, hideEventTypeDetails: false, layout: 'month_view' })
+  w.Cal.ns[NS]('ui', { theme: 'dark', cssVarsPerTheme: { dark: { 'cal-brand': '#94d9ff' } }, hideEventTypeDetails: false, layout: 'month_view' })
 }
 
 export const calAttrs = { 'data-cal-link': CAL_LINK, 'data-cal-namespace': NS, 'data-cal-config': '{"layout":"month_view","theme":"dark"}' }
+
+// The booking calendar embedded in an element (the contact workspace's tile) instead of a popup.
+export function calInline(el: HTMLElement) {
+  useCal()
+  const w = window as any
+  w.Cal.ns[NS]('inline', { elementOrSelector: el, calLink: CAL_LINK, layout: 'month_view', config: { layout: 'month_view', theme: 'dark' } })
+}

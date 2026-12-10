@@ -8,9 +8,11 @@ const route = useRoute()
 const ws = computed(() => wsOf(route.path))
 const next = computed(() => workspaces[ws.value.n % workspaces.length]!)
 const elsewhere = [
-  { label: 'GitHub', href: 'https://github.com/TLacault' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/tim-lacault' },
+  { label: 'GitHub', href: 'https://github.com/TLacault', icon: 'github' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/tim-lacault', icon: 'linkedin' },
 ]
+onMounted(useCal) // the Cal.com popup, for "Book a call"
+const cal = calAttrs
 const top = () => {
   const lenis = useNuxtApp().$lenis as { scrollTo: (y: number, o?: object) => void } | null
   lenis ? lenis.scrollTo(0, { duration: 1.6 }) : scrollTo({ top: 0, behavior: 'smooth' })
@@ -18,8 +20,8 @@ const top = () => {
 </script>
 
 <template>
-  <footer class="foot">
-    <Win field="arcs" class="f-close" :order="0">
+  <footer class="foot" :class="{ bare: ws.n === 4 }">
+    <Win v-if="ws.n !== 4" field="arcs" class="f-close" :order="0">
       <Mark3D :ramp="ws.ramp" mode="footer" />
       <div class="f-close-in">
         <h2 class="display f-q" v-reveal.rise="1">{{ t('A project, or an internship?', 'Un projet, ou un stage ?') }}</h2>
@@ -57,8 +59,9 @@ const top = () => {
       <div class="f-in">
         <span class="chrome f-label">{{ t('Elsewhere', 'Ailleurs') }}</span>
         <ul class="f-list">
-          <li v-for="l in elsewhere" :key="l.label"><a :href="l.href" target="_blank" rel="noopener">{{ l.label }}<Arrow out /></a></li>
-          <li><a href="/resume_tim_lacault.pdf" target="_blank">{{ t('Résumé (PDF)', 'CV (PDF)') }}<Arrow out /></a></li>
+          <li><a :href="`https://cal.com/${CAL_LINK}`" v-bind="cal" @click.prevent><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" :d="SOCIAL.cal" /></svg>{{ t('Book a call', 'Réserver un appel') }}<Arrow /></a></li>
+          <li v-for="l in elsewhere" :key="l.label"><a :href="l.href" target="_blank" rel="noopener"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" :d="SOCIAL[l.icon]" /></svg>{{ l.label }}<Arrow out /></a></li>
+          <li><a href="/resume_tim_lacault.pdf" target="_blank"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" :d="SOCIAL.resume" /></svg>{{ t('Résumé (PDF)', 'CV (PDF)') }}<Arrow out /></a></li>
         </ul>
       </div>
     </Win>
@@ -78,6 +81,8 @@ const top = () => {
   gap: var(--gap);
 }
 .f-close { grid-column: 1 / -1; }
+/* Contact: no closing question (the page is the answer), just the row of windows. */
+.foot.bare { height: auto; min-height: 0; grid-template-rows: clamp(190px, 27vh, 250px) auto; }
 .f-next { grid-column: 1 / 6; }
 .f-nav { grid-column: 6 / 10; }
 .f-else { grid-column: 10 / 13; }
@@ -107,7 +112,8 @@ const top = () => {
 .f-list svg { width: 18px; height: 18px; flex: none; }
 .f-list kbd { margin-left: auto; display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--raised); color: var(--fg-2); font: 700 11px/1 var(--sans); }
 .f-list a[aria-current] kbd { background: var(--surface); }
-.f-else .f-list a svg { margin-left: auto; width: 16px; height: 16px; }
+.f-else .f-list a .arrow { margin-left: auto; width: 16px; height: 16px; }
+.f-else .f-list .mark { width: 17px; height: 17px; }
 
 .f-base { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 2px clamp(8px, 1.8vw, 26px) 0; color: var(--fg-2); }
 .f-top { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; cursor: pointer; color: var(--fg); font: inherit; }
