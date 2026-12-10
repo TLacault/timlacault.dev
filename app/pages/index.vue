@@ -3,12 +3,12 @@
 // workspace scrolls: selected work, client sites, then the close. Layout: docs/v3-guidelines.md §8.
 import { clients, projects, type Project } from '~/data/projects'
 
-const { t, L } = useLang()
+const { t, L, lang } = useLang()
 const [badminton, mobilit] = projects as [Project, Project]
 const featured = ['chez-agathe', 'lbc-boxing', 'la-terrasse-doree', 'fournil-de-birdy', 'latelier-de-christophe']
   .map((s) => clients.find((c) => c.slug === s)!)
-const half = Math.ceil(clients.length / 2)
-const columns = [clients.slice(0, half), clients.slice(half)]
+const presence = usePresence()
+const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
 </script>
 
 <template>
@@ -26,23 +26,36 @@ const columns = [clients.slice(0, half), clients.slice(half)]
         </div>
       </Win>
 
-      <Win field="rings" class="portrait" :order="1">
-        <img src="/img/tim.webp" :alt="t('Portrait of Tim Lacault', 'Portrait de Tim Lacault')" width="900" height="1205" fetchpriority="high">
-        <p class="status chrome"><span class="dot" aria-hidden="true" />{{ t('Open to internships and freelance', 'Disponible en stage et en freelance') }}</p>
+      <Win field="rings" class="avail" :order="1">
+        <div class="avail-in">
+          <h2 class="headline avail-h">{{ t('Open to work', 'Disponible') }}</h2>
+          <ul class="avail-list">
+            <li><b>{{ t('Internship, 4th year', 'Stage de 4e année') }}</b><span>{{ t('3-4 months, June to September', '3-4 mois, de juin à septembre') }}</span></li>
+            <li><b>{{ t('End-of-studies internship', 'Stage de fin d’études') }}</b><span>{{ t('5-6 months, February to September', '5-6 mois, de février à septembre') }}</span></li>
+            <li><b>{{ t('Freelance websites', 'Sites en freelance') }}</b><span>{{ t('Taking new projects', 'Nouveaux projets bienvenus') }}</span></li>
+          </ul>
+        </div>
       </Win>
 
-      <Win class="clients" :order="2">
-        <NuxtLink to="/freelance" class="clients-in">
-          <div class="reel" aria-hidden="true">
-            <div v-for="(col, i) in columns" :key="i" class="reel-col" :class="{ down: i === 1 }">
-              <img v-for="(c, j) in [...col, ...col]" :key="j" :src="`/clients/${c.slug}.webp`" alt="" width="960" height="540" loading="lazy">
-            </div>
-          </div>
-          <p class="clients-cap">
-            <span class="headline">{{ t(`${clients.length} sites live for local businesses`, `${clients.length} sites en ligne pour des commerces locaux`) }}</span>
-            <Arrow class="go" />
+      <Win class="now" :order="2">
+        <div class="widget">
+          <ClientOnly><p class="clock">{{ parisTime(presence.now) }}</p><template #fallback><p class="clock">&nbsp;</p></template></ClientOnly>
+          <p class="chrome muted">
+            <ClientOnly>Bordeaux · {{ parisStatus(presence.now, lang) }}</ClientOnly>
           </p>
-        </NuxtLink>
+        </div>
+      </Win>
+
+      <Win class="push" :order="3">
+        <a :href="presence.github?.url ?? 'https://github.com/TLacault'" target="_blank" rel="noopener" class="widget">
+          <svg class="gh" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3"/></svg>
+          <ClientOnly>
+            <p v-if="presence.github" class="push-t">{{ cap(eventText(presence.github, lang)) }}</p>
+            <p v-else class="push-t">{{ t('Code on GitHub', 'Le code sur GitHub') }}</p>
+            <p v-if="presence.github" class="chrome muted">{{ ago(presence.github.at, presence.now, lang) }}</p>
+          </ClientOnly>
+          <Arrow out class="go" />
+        </a>
       </Win>
     </section>
 
@@ -150,43 +163,36 @@ const columns = [clients.slice(0, half), clients.slice(half)]
 /* First screen: fills the viewport exactly. */
 .screen { height: calc(100dvh - var(--gap-out) * 2); grid-template-rows: repeat(6, minmax(0, 1fr)); }
 .hero { grid-column: 1 / 9; grid-row: 1 / 7; }
-.portrait { grid-column: 9 / 13; grid-row: 1 / 5; }
-.clients { grid-column: 9 / 13; grid-row: 5 / 7; }
+.avail { grid-column: 9 / 13; grid-row: 1 / 5; }
+.now { grid-column: 9 / 11; grid-row: 5 / 7; }
+.push { grid-column: 11 / 13; grid-row: 5 / 7; }
 
 .hero-in {
   height: 100%; display: grid; place-content: center; justify-items: center; gap: 22px;
   padding: 48px clamp(24px, 5vw, 72px); text-align: center;
 }
-.name { font-size: clamp(3rem, 6.4vw, 7rem); color: var(--key); }
+.name { font-size: clamp(3.2rem, 7vw, 7.5rem); color: var(--key); }
 .lede { max-width: 30ch; font-size: clamp(18px, 1.45vw, 22px); line-height: 1.35; color: var(--key); text-wrap: balance; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; }
 
-.portrait img { position: absolute; left: 50%; bottom: 0; translate: -50% 0; height: 96%; width: auto; max-width: none; object-fit: contain; }
-.status {
-  position: absolute; left: 14px; bottom: 14px; z-index: 1;
-  display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px 9px 12px; border-radius: 999px;
-  background: var(--scrim); color: var(--fg);
-}
-.dot { width: 7px; height: 7px; border-radius: 50%; background: #5ee3a1; }
-
-.clients-in { display: block; height: 100%; color: var(--fg); text-decoration: none; }
-.reel { position: absolute; inset: 0 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.reel-col { display: flex; flex-direction: column; gap: 8px; animation: reel 70s linear infinite; }
-.reel-col.down { animation-direction: reverse; }
-.reel-col img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: top; }
-@keyframes reel { to { translate: 0 calc(-50% - 4px); } }
-.clients-cap {
-  position: absolute; inset: auto 0 0; z-index: 1; display: flex; align-items: end; justify-content: space-between; gap: 16px;
-  padding: 64px 18px 16px; background: linear-gradient(transparent, rgb(12 12 14 / .94) 62%);
-}
-.headline { font-weight: 800; font-stretch: 112%; font-size: clamp(18px, 1.5vw, 22px); line-height: 1.1; letter-spacing: -.01em; text-wrap: balance; }
-.go { width: 22px; height: 22px; flex: none; transition: translate .3s var(--ease-out); }
-.clients:hover .go { translate: 4px 0; }
+.avail-in { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 18px; padding: clamp(20px, 2vw, 30px); }
+.avail-h { font-size: clamp(26px, 2.3vw, 36px); color: var(--key); }
+.avail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.avail-list li { display: grid; gap: 2px; padding-top: 12px; border-top: 1px solid var(--hair); }
+.avail-list b { font-weight: 700; font-size: 15.5px; }
+.avail-list span { color: var(--fg-2); font-size: 14.5px; }
+.widget { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 18px 20px; color: var(--fg); text-decoration: none; }
+.clock { font-weight: 250; font-size: clamp(40px, 4.2vw, 64px); letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.muted { color: var(--fg-2); }
+.gh { position: absolute; top: 18px; left: 20px; width: 22px; height: 22px; color: var(--fg-2); }
+.push-t { font-weight: 700; font-size: 15.5px; line-height: 1.3; text-wrap: balance; }
+.go { position: absolute; top: 18px; right: 18px; width: 20px; height: 20px; color: var(--fg-2); transition: translate .3s var(--ease-out), color .2s; }
+.push:hover .go { translate: 2px -2px; color: var(--fg); }
 
 /* Beats: headings set straight on the wallpaper between window rows. */
 .beat {
   display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); align-items: end;
-  padding: clamp(96px, 14vh, 160px) clamp(8px, 2vw, 28px) clamp(28px, 4vh, 44px);
+  padding: clamp(140px, 22vh, 260px) clamp(8px, 2vw, 28px) clamp(36px, 5vh, 56px);
 }
 .beat-h { grid-column: 1 / 9; font-size: clamp(2.6rem, 5.6vw, 6rem); }
 .beat-p { grid-column: 9 / 13; color: var(--fg-2); max-width: 36ch; text-wrap: pretty; }
@@ -194,7 +200,7 @@ const columns = [clients.slice(0, half), clients.slice(half)]
 .inline svg { width: 16px; height: 16px; }
 
 /* Projects: a wide shot and its info window, then a strip of screens. Mirrored for the next one. */
-.project { margin-bottom: calc(var(--gap) * 6); }
+.project { margin-bottom: clamp(72px, 12vh, 140px); }
 .wide { grid-column: 1 / 9; aspect-ratio: 16 / 9; }
 .p-info { grid-column: 9 / 13; }
 .flip .p-info { grid-column: 1 / 5; grid-row: 1; }
@@ -206,7 +212,7 @@ const columns = [clients.slice(0, half), clients.slice(half)]
 
 .info { height: 100%; display: flex; flex-direction: column; gap: 12px; padding: clamp(22px, 2.2vw, 34px); }
 .year { font-size: clamp(56px, 6vw, 96px); color: var(--key); }
-.title { font-weight: 800; font-stretch: 112%; font-size: clamp(28px, 2.6vw, 42px); line-height: 1; letter-spacing: -.015em; margin-top: auto; }
+.title { font-weight: 800; font-size: clamp(28px, 2.6vw, 42px); line-height: 1; letter-spacing: -.035em; margin-top: auto; }
 .meta { color: var(--fg-2); }
 .body { font-size: 16px; color: var(--fg-2); text-wrap: pretty; }
 .on-field .body, .on-field .meta { color: var(--fg); }
@@ -238,7 +244,7 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 .site-cap b { color: var(--fg); font-weight: 700; }
 .site-cap svg { width: 15px; height: 15px; }
 
-.close { grid-column: 1 / -1; height: min(78vh, 720px); margin-top: calc(var(--gap) * 10); }
+.close { grid-column: 1 / -1; height: min(78vh, 720px); margin-top: clamp(140px, 22vh, 260px); }
 .close-h { font-size: clamp(2.6rem, 5.6vw, 6rem); color: var(--key); max-width: 14ch; }
 
 .foot { display: flex; justify-content: space-between; gap: 16px; padding: 18px clamp(8px, 2vw, 28px) 4px; color: var(--fg-2); }
@@ -247,8 +253,9 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 @media (max-width: 1023px) {
   .screen { grid-template-rows: repeat(6, minmax(0, 1fr)); }
   .hero { grid-column: 1 / -1; grid-row: 1 / 5; }
-  .portrait { grid-column: 1 / 7; grid-row: 5 / 7; }
-  .clients { grid-column: 7 / 13; grid-row: 5 / 7; }
+  .avail { grid-column: 1 / 7; grid-row: 5 / 7; }
+  .now { grid-column: 7 / 10; grid-row: 5 / 7; }
+  .push { grid-column: 10 / 13; grid-row: 5 / 7; }
   .wide, .flip .wide, .p-info, .flip .p-info { grid-column: 1 / -1; grid-row: auto; }
   .beat-h, .beat-p { grid-column: 1 / -1; }
   .site { grid-column: span 6; }
@@ -257,8 +264,12 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 @media (max-width: 767px) {
   .screen { height: auto; display: flex; flex-direction: column; }
   .hero { height: 82svh; }
-  .portrait { height: 62svh; }
-  .clients { height: 34svh; }
+  .avail { min-height: 52svh; }
+  .now, .push { height: 150px; }
+  .screen { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: none; }
+  .hero, .avail { grid-column: 1 / -1; grid-row: auto; }
+  .now { grid-column: 1; grid-row: auto; }
+  .push { grid-column: 2; grid-row: auto; }
   .p-third, .p-half { grid-column: span 12; }
   .more-in { flex-direction: column; align-items: start; justify-content: center; }
   .site { grid-column: 1 / -1; }

@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "bounce-easing",
+        "value": "cubic-bezier(.34, 1.4, .64, 1)",
+        "createdAt": "2026-12-10T18:12:23.254Z",
+        "reason": "design decision by Claude: the single overshoot in the v3 system (active workspace chip), mirroring Wrapped 2026's one overshoot; docs/v3-guidelines.md §7"
+      }
+    ]
+  }
+}
