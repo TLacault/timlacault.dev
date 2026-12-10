@@ -67,25 +67,6 @@ img { display: block; max-width: 100%; }
 .pill:active { transform: scale(.97); }
 .pill svg { width: 18px; height: 18px; flex: none; }
 
-/* Workspace switch: Hyprland's sideways slide. Only the workspace (main) moves; the bar stays.
-   html.ws-vt and data-dir are set by plugins/workspaces.client.ts around the navigation. */
-html.ws-vt main { view-transition-name: ws; }
-html.ws-vt .bar { view-transition-name: bar; } /* own layer, painted above the sliding workspace, never moves */
-html.ws-vt::view-transition-old(root), html.ws-vt::view-transition-new(root) { animation: none; }
-::view-transition-group(ws), ::view-transition-group(bar), ::view-transition-old(bar) { animation: none; }
-::view-transition-old(bar) { display: none; }
-/* Windows slide out of view at the bar's edge, not under it. */
-::view-transition-group(ws) { clip-path: inset(0 0 0 calc(var(--bar) + var(--gap-out) + var(--gap))); }
-@media (max-width: 767px) { ::view-transition-group(ws) { clip-path: inset(0 0 calc(var(--bar) + var(--gap-out) + var(--gap)) 0); } }
-::view-transition-new(bar), ::view-transition-group(osd), ::view-transition-new(osd) { animation: none; }
-::view-transition-old(ws) { animation: ws-out .42s var(--ease-push) both; }
-::view-transition-new(ws) { animation: ws-in .42s var(--ease-push) both; }
-html[data-dir='prev']::view-transition-old(ws) { animation-name: ws-out-prev; }
-html[data-dir='prev']::view-transition-new(ws) { animation-name: ws-in-prev; }
-@keyframes ws-out { to { translate: -100vw 0; } }
-@keyframes ws-in { from { translate: 100vw 0; } }
-@keyframes ws-out-prev { to { translate: 100vw 0; } }
-@keyframes ws-in-prev { from { translate: -100vw 0; } }
 
 /* Language switch (useLang().setLang): the workspace blurs out of one language into the other. */
 html.lang-vt main { view-transition-name: tl-main; }

@@ -1,32 +1,61 @@
 <script setup lang="ts">
-// First load: the four pieces of the logo fly in and lock together over a soft glow of the workspace's
-// colours, then the screen opens from the centre. Waits for the fonts and the page (min 1.1 s on the first
-// visit of a session, 0.5 s after), then removes html.loading and fires `tl:ready` (reveals and the 3D mark
-// start on it). Reduced motion: no animation, just the wait.
-const gone = ref(false)
+// The loader, and the transition between workspaces. A cover of wallpaper with a breathing glow of the
+// colourway and the 3D logo flying together in its middle.
+//   First load: the cover is shut from the first paint (html.loading, set by the head script). It waits for the
+//   page, the fonts and the 3D logo (min 1.1 s on the first visit of a session, 0.5 s after), then opens as a
+//   shrinking circle while the glow fades to black, removes html.loading and fires `tl:ready`.
+//   Workspace switch (plugins/workspaces.client.ts): the cover irises shut over the workspace window (the bar
+//   stays), in the new workspace's colours with its name, the route changes behind it, and it opens again.
+// html.ld-on shows it, html.ld-shut closes the circle.
+const { L } = useLang()
+const route = useRoute()
+const target = ref(wsOf(route.path))
+const run = ref(0)
+const on = ref(true)
+const still = import.meta.client && matchMedia('(prefers-reduced-motion: reduce)').matches
+const html = import.meta.client ? document.documentElement : null
+const wait = (ms: number) => new Promise((r) => setTimeout(r, still ? 0 : ms))
+let markReady: () => void
+const marked = new Promise<void>((r) => { markReady = r })
+
+// Used by the workspaces plugin: shut before the route changes, open once the new page is in.
+async function shut(to: string) {
+  target.value = wsOf(to); run.value++; on.value = true
+  html!.classList.add('ld-on', 'ld-switch')
+  void html!.offsetWidth // start from the open circle
+  html!.classList.add('ld-shut')
+  await wait(560)
+}
+async function open() {
+  if (!html!.classList.contains('ld-switch')) return
+  await wait(520) // the pieces lock
+  html!.classList.remove('ld-shut')
+  await wait(900)
+  if (!html!.classList.contains('ld-shut')) { html!.classList.remove('ld-on', 'ld-switch'); on.value = false }
+}
+if (import.meta.client) useNuxtApp().provide('cover', { shut, open })
+
 onMounted(async () => {
-  const html = document.documentElement
   const seen = sessionStorage.getItem('tl-seen') === '1'
   sessionStorage.setItem('tl-seen', '1')
   const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise((r) => addEventListener('load', r, { once: true }))
-  await Promise.all([
-    loaded,
-    document.fonts?.ready,
-    new Promise((r) => setTimeout(r, seen ? 500 : 1100)),
-  ].map((p) => Promise.race([p, new Promise((r) => setTimeout(r, 3500))])))
-  html.classList.add('loaded') // plays the exit
-  setTimeout(() => {
-    html.classList.remove('loading')
-    dispatchEvent(new Event('tl:ready'))
-  }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420)
-  setTimeout(() => { gone.value = true }, 1400)
+  await Promise.all([loaded, document.fonts?.ready, marked, wait(seen ? 500 : 1100)]
+    .map((p) => Promise.race([p, new Promise((r) => setTimeout(r, 3500))])))
+  html!.classList.add('ld-on')
+  html!.classList.remove('ld-shut') // the head script shut it
+  await wait(420)
+  html!.classList.remove('loading')
+  dispatchEvent(new Event('tl:ready'))
+  await wait(500)
+  if (!html!.classList.contains('ld-shut')) { html!.classList.remove('ld-on'); on.value = false }
 })
 </script>
 
 <template>
-  <div v-if="!gone" class="loader" aria-hidden="true">
+  <div class="loader" aria-hidden="true" :style="wsVars(target)">
     <div class="ld-glow" />
-    <Logo class="ld-mark" />
+    <div class="ld-mark"><Mark3D mode="loader" :ramp="target.ramp" :run="run" :active="on" @ready="markReady()" /></div>
+    <p class="ld-name chrome"><kbd>{{ target.n }}</kbd>{{ L(target.label) }}</p>
   </div>
 </template>
 
@@ -34,24 +63,34 @@ onMounted(async () => {
 .loader {
   position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
   background: var(--wall); pointer-events: none; visibility: hidden;
-  transition: clip-path .9s var(--ease-io);
-  clip-path: circle(150% at 50% 50%);
+  clip-path: circle(0% at 50% 50%);
+  transition: clip-path .9s var(--ease-io), visibility 0s .9s;
 }
-:global(html.loading .loader), :global(html.loaded .loader) { visibility: visible; }
-:global(html.loaded .loader) { clip-path: circle(0% at 50% 50%); }
+:global(html.loading .loader), :global(html.ld-on .loader) { visibility: visible; transition: clip-path .9s var(--ease-io); }
+:global(html.ld-shut .loader) { clip-path: circle(75% at 50% 50%); transition-duration: .56s; }
+/* Between workspaces the cover is a window over the workspace: the bar stays on screen. */
+:global(html.ld-switch .loader) {
+  inset: var(--gap-out) var(--gap-out) var(--gap-out) calc(var(--bar) + var(--gap-out) + var(--gap));
+  border-radius: var(--radius); outline: 1px solid var(--hair);
+}
+@media (max-width: 767px) {
+  :global(html.ld-switch .loader) { inset: var(--gap-out) var(--gap-out) calc(var(--bar) + var(--gap-out) + var(--gap)); }
+}
 .ld-glow {
-  position: absolute; width: 60vmin; aspect-ratio: 1; border-radius: 50%; filter: blur(60px); opacity: .5;
+  position: absolute; width: 60vmin; aspect-ratio: 1; border-radius: 50%; filter: blur(60px);
   background: radial-gradient(circle, var(--r5), var(--r3) 45%, transparent 70%);
+  opacity: 0; transition: opacity .7s var(--ease-io), background .5s;
   animation: breathe 2.4s var(--ease-io) infinite alternate;
 }
-@keyframes breathe { from { scale: .8; opacity: .3; } to { scale: 1.05; opacity: .55; } }
-.ld-mark { position: relative; width: 72px; color: var(--fg); transition: scale .5s var(--ease-io), opacity .4s; }
-:global(html.loaded .ld-mark) { scale: 1.6; opacity: 0; }
-.ld-mark :deep(.piece) { animation: piece-in .9s var(--ease-out) both; }
-.ld-mark :deep(.chevron) { --from: translate(-.9px, .7px) rotate(-25deg); animation-delay: .05s; }
-.ld-mark :deep(.corner) { --from: translate(.8px, .9px) rotate(20deg); animation-delay: .15s; }
-.ld-mark :deep(.bracket) { --from: translate(-.8px, -.9px) rotate(18deg); animation-delay: .25s; }
-.ld-mark :deep(.arrow) { --from: translate(.9px, -.7px) rotate(-20deg); animation-delay: .35s; }
-@keyframes piece-in { from { transform: var(--from); opacity: 0; } }
-.ld-mark :deep(.piece) { transform-box: fill-box; transform-origin: center; }
+/* Lit only while shut: it fades to black as the circle opens. */
+:global(html.ld-shut .ld-glow) { opacity: .5; transition-duration: .4s; }
+@keyframes breathe { from { scale: .8; } to { scale: 1.05; } }
+.ld-mark { position: relative; width: min(280px, 60vw); aspect-ratio: 1; transition: scale .9s var(--ease-io); }
+:global(html:not(.ld-shut) .ld-mark) { scale: 1.25; }
+.ld-name {
+  position: absolute; left: 50%; bottom: 14%; translate: -50% 0; display: flex; align-items: center; gap: 10px;
+  color: var(--fg); opacity: 0; transition: opacity .3s;
+}
+:global(html.ld-switch.ld-shut .ld-name) { opacity: 1; transition-delay: .25s; }
+.ld-name kbd { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--raised); color: var(--fg-2); font: 700 11px/1 var(--sans); }
 </style>

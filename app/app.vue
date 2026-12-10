@@ -16,7 +16,6 @@ useHead(() => ({
     <Foot />
   </main>
   <Bar />
-  <Osd />
   <Loader />
 </template>
 

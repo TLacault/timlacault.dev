@@ -10,7 +10,7 @@ const index = computed(() => current.value - 1)
 
 <template>
   <nav class="bar" :aria-label="t('Workspaces', 'Espaces de travail')">
-    <NuxtLink to="/" class="mark" aria-label="Tim Lacault"><Logo /></NuxtLink>
+    <NuxtLink to="/" class="mark" aria-label="Tim Lacault"><Mark3D mode="icon" :ramp="wsOf($route.path).ramp" /></NuxtLink>
     <ul class="ws" :style="{ '--i': index }">
       <li class="hl" aria-hidden="true" />
       <li v-for="w in workspaces" :key="w.n">
@@ -36,8 +36,8 @@ const index = computed(() => current.value - 1)
   display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 0;
   background: var(--surface); border-radius: var(--radius); outline: 1px solid var(--hair); outline-offset: -1px;
 }
-.mark { display: block; width: 22px; color: var(--fg); transition: rotate .6s var(--ease-out); }
-.mark:hover { rotate: 90deg; }
+.mark { position: relative; display: block; width: 40px; height: 40px; border-radius: 12px; transition: background-color .2s; }
+.mark:hover { background: var(--raised); }
 .ws { position: relative; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 /* The sliding highlight: a small piece of the workspace's own field, a soft mesh of its colourway with a
    lit edge. Its colours are registered properties (main.css), so they blend while it travels. */

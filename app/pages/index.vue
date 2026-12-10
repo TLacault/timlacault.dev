@@ -151,19 +151,6 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
       </Win>
     </section>
 
-    <!-- Close -->
-    <section class="tiles">
-      <Win field="arcs" class="close" :order="0">
-        <div class="hero-in">
-          <h2 class="display close-h" v-reveal.rise="1">{{ t('A project, or an internship?', 'Un projet, ou un stage ?') }}</h2>
-          <p class="lede" v-reveal.rise="2">{{ t('Tell me about it. French or English, both work.', 'Parlez-m’en. En français ou en anglais.') }}</p>
-          <div class="actions" v-reveal.rise="3">
-            <NuxtLink to="/contact" class="pill primary">{{ t('Work with me', 'Travaillons ensemble') }}</NuxtLink>
-            <a href="mailto:lacault.tim@gmail.com" class="pill">lacault.tim@gmail.com</a>
-          </div>
-        </div>
-      </Win>
-    </section>
 
   </div>
 </template>
@@ -271,8 +258,6 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 .site-cap b { color: var(--fg); font-weight: 700; }
 .site-cap svg { width: 15px; height: 15px; }
 
-.close { grid-column: 1 / -1; height: min(78vh, 720px); margin-top: clamp(140px, 22vh, 260px); }
-.close-h { font-size: clamp(2.6rem, 5.6vw, 6rem); color: var(--key); max-width: 14ch; }
 
 
 @media (max-width: 1023px) {

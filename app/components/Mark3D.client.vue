@@ -1,22 +1,28 @@
 <script setup lang="ts">
 import gsap from 'gsap'
 
-// The logo in 3D: its four pieces extruded and bevelled in a glossy, clear-coated finish, coloured by one
-// gradient of the workspace's colourway laid across the whole logo (so the pieces only read as one gradient
-// when they're locked together), like Wrapped's gradient chips.
-//   mode 'hero':   once the loader hands over (tl:ready) the pieces start locked together behind the name,
-//                  then drift apart to float around it at different depths, spreading further as you scroll.
-//   mode 'footer': the pieces come from all sides and lock back together as the footer scrolls into view.
+// The logo in 3D: its four pieces extruded and bevelled in glossy black. They reflect an environment painted
+// in the workspace's colourway (soft coloured light panels in the dark) that slowly turns, so the reflections
+// keep moving and every workspace tints the logo its own way.
+//   hero:   once the loader hands over (tl:ready) the pieces start locked together behind the name, then
+//           drift apart to float around it at different depths, spreading further as you scroll.
+//   footer: the pieces come tumbling from all sides and lock together as the footer scrolls into view.
+//   icon:   locked together, swaying slowly (the bar).
+//   loader: the pieces fly in and lock each time `run` changes; renders only while `active`.
 // Mouse and scroll move the camera and the pieces: the depth gives the parallax. three.js loads on demand;
 // reduced motion gets the final state, still.
-const props = defineProps<{ ramp: string[], mode: 'hero' | 'footer' }>()
+const props = withDefaults(defineProps<{ ramp: string[], mode: 'hero' | 'footer' | 'icon' | 'loader', run?: number, active?: boolean }>(), { run: 0, active: true })
 const host = useTemplateRef<HTMLDivElement>('host')
+const emit = defineEmits<{ ready: [] }>()
 
 // Scattered positions: x, y as a share of the visible width and height, z in world units.
-const SCATTER = {
+const SCATTER: Record<string, Record<string, [number, number, number]>> = {
   hero: { chevron: [-0.34, 0.3, 0.6], corner: [0.35, 0.32, -0.9], bracket: [-0.31, -0.3, -0.5], arrow: [0.34, -0.28, 0.9] },
   footer: { chevron: [-0.55, 0.45, 2.2], corner: [0.6, 0.5, -2.5], bracket: [-0.6, -0.5, -1.8], arrow: [0.55, -0.55, 2.6] },
-} as Record<string, Record<string, [number, number, number]>>
+}
+SCATTER.loader = SCATTER.footer!
+SCATTER.icon = SCATTER.hero!
+const CAM_Z = { hero: 10, footer: 12, icon: 4.4, loader: 5.4 }
 
 let stop = () => {}
 onBeforeUnmount(() => stop())
@@ -25,7 +31,6 @@ onMounted(async () => {
   const el = host.value
   if (!el) return
   const THREE = await import('three')
-  const { RoomEnvironment } = await import('three/examples/jsm/environments/RoomEnvironment.js')
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' })
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
@@ -34,52 +39,49 @@ onMounted(async () => {
 
   const scene = new THREE.Scene()
   const pmrem = new THREE.PMREMGenerator(renderer)
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-  scene.environmentIntensity = 0.7 // the clear coat's highlights
+  // The environment the black reflects: a dark room with soft panels of the colourway around it.
+  let envRT: THREE.WebGLRenderTarget | undefined
+  const environment = (r: string[]) => {
+    const room = new THREE.Scene()
+    room.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(r[0]!).multiplyScalar(0.6), side: THREE.BackSide })))
+    const panel = (c: string, x: number, y: number, z: number, w: number, h: number, k: number) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide }))
+      m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m)
+    }
+    panel(r[5]!, 0, 6, 2, 14, 4, 2.4) // above, like the arcs
+    panel(r[3]!, 1, -6, 2, 14, 4, 2.4) // below
+    panel(r[6]!, -7, 1, 1, 4, 9, 1.8)
+    panel(r[4]!, 7, -1, 0, 4, 9, 2)
+    panel(r[2]!, 0, 0, -8, 10, 6, 1.6) // behind: what the faces turned to the camera reflect
+    panel('#ffffff', 2, 3, 7, 3, 1.2, 1.4) // a white softbox in front, for the glossy highlight
+    envRT?.dispose()
+    envRT = pmrem.fromScene(room, 0.03)
+    scene.environment = envRT.texture
+    room.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); o.material.dispose() } })
+  }
+  environment(props.ramp)
+  const unwatch = watch(() => props.ramp, environment)
+  scene.environmentIntensity = props.mode === 'icon' ? 1.8 : 1.3
+
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100)
-  const camZ = props.mode === 'footer' ? 7.5 : 10
+  const camZ = CAM_Z[props.mode]
   camera.position.z = camZ
 
-  const key = new THREE.DirectionalLight(0xffffff, 1.6), rim = new THREE.PointLight(0xffffff, 40, 30)
-  key.position.set(-3, 4, 6); rim.position.set(4, -3, 3)
-  scene.add(key, rim, new THREE.AmbientLight(0xffffff, 0.5))
-
   const material = new THREE.MeshPhysicalMaterial({
-    vertexColors: true, roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.07, iridescence: 0.3, iridescenceIOR: 1.3,
+    color: 0x2c2c33, metalness: 1, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.04, // black chrome: a dark mirror
   })
-  const group = new THREE.Group()
+  const group = new THREE.Group() // footer: the logo sits in the window's upper right, clear of the text
   scene.add(group)
   const pieces = LOGO.map((p, i) => {
     const shape = new THREE.Shape(p.points.map(([x, y]) => new THREE.Vector2(x, y)))
     const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.26, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.04, bevelSegments: 5, curveSegments: 1 })
-    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position!.count * 3), 3))
     geo.computeBoundingBox()
     const c = geo.boundingBox!.getCenter(new THREE.Vector3())
-    const logoXY = geo.attributes.position!.array.slice() // logo-space positions, for the gradient
     geo.translate(-c.x, -c.y, -c.z)
     const mesh = new THREE.Mesh(geo, material)
     group.add(mesh)
-    return { name: p.name, mesh, logoXY, logo: c.clone().setZ(0), phase: i * 1.7, spin: (i % 2 ? 1 : -1) * (0.12 + i * 0.03) }
+    return { name: p.name, mesh, logo: c.clone().setZ(0), phase: i * 1.7, spin: (i % 2 ? 1 : -1) * (0.12 + i * 0.03) }
   })
-
-  // One diagonal gradient across the whole logo, from the colourway's palest stop to its deep blue-violet.
-  const paint = (r: string[]) => {
-    const stops = [7, 6, 5, 4, 3, 2].map((i) => new THREE.Color(r[i]!))
-    const col = new THREE.Color()
-    for (const p of pieces) {
-      const attr = p.mesh.geometry.attributes.color as THREE.BufferAttribute
-      for (let v = 0; v < attr.count; v++) {
-        const g = Math.min(Math.max((p.logoXY[v * 3]! - p.logoXY[v * 3 + 1]!) * 0.25 + 0.5, 0), 1) * (stops.length - 1)
-        const i = Math.min(Math.floor(g), stops.length - 2)
-        col.copy(stops[i]!).lerp(stops[i + 1]!, g - i)
-        attr.setXYZ(v, col.r, col.g, col.b)
-      }
-      attr.needsUpdate = true
-    }
-    rim.color.set(r[4]!)
-  }
-  paint(props.ramp)
-  const unwatch = watch(() => props.ramp, paint)
 
   let viewW = 1, viewH = 1, fit = 1 // fit: smaller pieces in narrow (portrait) windows
   const resize = () => {
@@ -98,6 +100,9 @@ onMounted(async () => {
     if (document.documentElement.classList.contains('loading')) addEventListener('tl:ready', start, { once: true })
     else start()
   }
+  const flyIn = () => { if (!still) gsap.fromTo(state, { open: 1 }, { open: 0, duration: 1.1, ease: 'expo.out' }) }
+  if (props.mode === 'loader') flyIn()
+  const unrun = watch(() => props.run, () => props.mode === 'loader' && flyIn())
 
   const pointer = { x: 0, y: 0 }, eased = { x: 0, y: 0 }
   const onMove = (e: PointerEvent) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1 }
@@ -110,24 +115,28 @@ onMounted(async () => {
   let t = 0
   const v = new THREE.Vector3(), v2 = new THREE.Vector3()
   const render = (_: number, dt: number) => {
-    if (!visible) return
+    if (!visible || !props.active) return
     if (!still) t += dt / 1000
     eased.x += (pointer.x - eased.x) * 0.05; eased.y += (pointer.y - eased.y) * 0.05
+    scene.environmentRotation.set(0.2, t * 0.18, 0) // the reflections drift across the black
     const r = el.getBoundingClientRect()
     let away = 0
     if (props.mode === 'hero') away = Math.min(Math.max(-r.top / r.height, 0), 1) // 0 → 1 as the hero scrolls out
-    else if (!still) state.open = 1 - smooth(Math.min(Math.max((innerHeight - r.top) / (r.height * 0.95), 0), 1)) // locked once in view
-    camera.position.x = eased.x * 0.6; camera.position.y = -eased.y * 0.4 + away * 0.8
+    else if (props.mode === 'footer' && !still) state.open = 1 - smooth(Math.min(Math.max((innerHeight - r.top) / (r.height * 0.95), 0), 1))
+    const tilt = props.mode === 'icon' ? 0 : 1
+    camera.position.x = eased.x * 0.6 * tilt; camera.position.y = (-eased.y * 0.4 + away * 0.8) * tilt
     camera.lookAt(0, away * 0.8, 0)
     const k = state.open
+    if (props.mode === 'footer') group.position.set(viewW * 0.25, viewH * 0.1, 0)
     // Locked together, the logo turns slowly as one object and leans toward the pointer.
-    group.rotation.set((1 - k) * eased.y * 0.25, (1 - k) * (Math.sin(t * 0.45) * 0.35 + eased.x * 0.35), 0)
+    const turn = props.mode === 'icon' ? Math.sin(t * 0.5) * 0.6 : Math.sin(t * 0.45) * 0.35 + eased.x * 0.35
+    group.rotation.set((1 - k) * eased.y * 0.25 * tilt, (1 - k) * turn, 0)
     for (const p of pieces) {
       const [hx, hy, hz] = scatter[p.name]!
       v.set(hx * viewW * (1 + away * 0.35), hy * viewH * (1 + away * 0.35) + away * 0.6, hz).lerp(v2.copy(p.logo).multiplyScalar(fit), 1 - k)
       v.y += Math.sin(t * 0.6 + p.phase) * 0.08 * k
       p.mesh.position.copy(v)
-      const tumble = props.mode === 'footer' ? p.phase * 1.4 : 0 // footer pieces arrive tumbling
+      const tumble = props.mode === 'hero' ? 0 : p.phase * 1.4 // pieces arrive tumbling
       p.mesh.rotation.set(
         (Math.sin(t * 0.3 + p.phase) * 0.35 + eased.y * 0.25 + away * 1.2 + tumble) * k,
         (t * p.spin + Math.cos(t * 0.25 + p.phase) * 0.3 + eased.x * 0.35 + tumble) * k,
@@ -136,12 +145,14 @@ onMounted(async () => {
       p.mesh.scale.setScalar((1 - 0.25 * k) * fit)
     }
     renderer.render(scene, camera)
+    if (!ready) { ready = true; emit('ready') }
   }
+  let ready = false
   gsap.ticker.add(render)
 
   stop = () => {
-    gsap.ticker.remove(render); removeEventListener('pointermove', onMove); ro.disconnect(); io.disconnect(); unwatch()
-    pieces.forEach((p) => p.mesh.geometry.dispose()); material.dispose(); pmrem.dispose(); renderer.dispose()
+    gsap.ticker.remove(render); removeEventListener('pointermove', onMove); ro.disconnect(); io.disconnect(); unwatch(); unrun()
+    pieces.forEach((p) => p.mesh.geometry.dispose()); material.dispose(); envRT?.dispose(); pmrem.dispose(); renderer.dispose()
   }
 })
 </script>
