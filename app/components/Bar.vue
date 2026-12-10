@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import gsap from 'gsap'
 // The bar: always there, like Waybar. The logo, one icon per workspace, the language switch at the bottom.
 // The active workspace's tile is one element that slides between icons and blends to the new colours.
 // Vertical on the left from 768px, a floating pill bar at the bottom below that.
@@ -7,16 +6,11 @@ const { t, L, lang, setLang } = useLang()
 const route = useRoute()
 const current = computed(() => wsOf(route.path).n)
 const index = computed(() => current.value - 1)
-// Hovering the logo turns it once around, smoothly; a hover mid-turn doesn't stack another.
-const spin = (e: PointerEvent) => {
-  const el = e.currentTarget as HTMLElement
-  if (!gsap.isTweening(el) && !matchMedia('(prefers-reduced-motion: reduce)').matches) gsap.fromTo(el, { rotation: 0 }, { rotation: 360, duration: 1, ease: 'power3.inOut' })
-}
 </script>
 
 <template>
   <nav class="bar" :aria-label="t('Workspaces', 'Espaces de travail')">
-    <NuxtLink to="/" class="mark" aria-label="Tim Lacault" @pointerenter="spin"><Mark3D mode="icon" :ramp="wsOf($route.path).ramp" /></NuxtLink>
+    <NuxtLink to="/" class="mark" aria-label="Tim Lacault"><Mark3D mode="icon" :ramp="wsOf($route.path).ramp" /></NuxtLink>
     <ul class="ws" :style="{ '--i': index }">
       <li class="hl" aria-hidden="true" />
       <li v-for="w in workspaces" :key="w.n">

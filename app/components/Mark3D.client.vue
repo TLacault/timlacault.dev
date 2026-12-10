@@ -8,7 +8,7 @@ import gsap from 'gsap'
 //           drift apart to float around it at different depths, spreading further as you scroll.
 //   footer: the pieces come tumbling from all sides and lock together as the page nears its bottom (whole
 //           once it's reached); the pointer on the logo bursts it apart, floating, until it leaves.
-//   icon:   locked together, swaying slowly (the bar).
+//   icon:   locked together, swaying slowly (the bar); hovering its link spins it once around, upright.
 //   loader: the pieces fly in and lock each time `run` changes; renders only while `active`.
 // Mouse and scroll move the camera and the pieces: the depth gives the parallax. three.js loads on demand;
 // reduced motion gets the final state, still.
@@ -105,6 +105,10 @@ onMounted(async () => {
   if (props.mode === 'loader') flyIn()
   const unrun = watch(() => props.run, () => props.mode === 'loader' && flyIn())
 
+  const turnY = { a: 0 }
+  const spin = () => { if (!still && !gsap.isTweening(turnY)) gsap.to(turnY, { a: turnY.a + Math.PI * 2, duration: 1.1, ease: 'power3.inOut' }) }
+  const link = props.mode === 'icon' ? el.parentElement : null
+  link?.addEventListener('pointerenter', spin)
   const pointer = { x: 0, y: 0, px: -1e4, py: -1e4 }, eased = { x: 0, y: 0 }, burst = { k: 0, on: false }
   const onMove = (e: PointerEvent) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; pointer.px = e.clientX; pointer.py = e.clientY }
   addEventListener('pointermove', onMove)
@@ -124,7 +128,9 @@ onMounted(async () => {
     let away = 0
     if (props.mode === 'hero') away = Math.min(Math.max(-r.top / r.height, 0), 1) // 0 → 1 as the hero scrolls out
     else if (props.mode === 'footer' && !still) {
-      const left = document.documentElement.scrollHeight - innerHeight - scrollY // px to the bottom
+      // px left to scroll before it's whole: the page's bottom on the one-screen footer; on the stacked
+      // (narrow) one, the close's own bottom reaching the screen's.
+      const left = camera.aspect > 1.2 ? document.documentElement.scrollHeight - innerHeight - scrollY : r.bottom - innerHeight * 0.96
       state.open = Math.max(smooth(Math.min(Math.max(left / (innerHeight * 0.9), 0), 1)), burst.k)
       // Pointer on the logo (a circle around its centre, on screen): burst apart.
       const cx = r.left + r.width / 2 + (group.position.x / viewW) * r.width, cy = r.top + r.height / 2 - (group.position.y / viewH) * r.height
@@ -139,7 +145,7 @@ onMounted(async () => {
     if (props.mode === 'footer') camera.aspect > 1.2 ? group.position.set(viewW * 0.27, 0, 0) : group.position.set(0, viewH * 0.24, 0)
     // Locked together, the logo turns slowly as one object and leans toward the pointer.
     const turn = props.mode === 'icon' ? Math.sin(t * 0.5) * 0.6 : Math.sin(t * 0.45) * 0.35 + eased.x * 0.35
-    group.rotation.set((1 - k) * eased.y * 0.25 * tilt, (1 - k) * turn, 0)
+    group.rotation.set((1 - k) * eased.y * 0.25 * tilt, (1 - k) * turn + turnY.a, 0)
     for (const p of pieces) {
       const [hx, hy, hz] = scatter[p.name]!
       v.set(hx * viewW * (1 + away * 0.35), hy * viewH * (1 + away * 0.35) + away * 0.6, hz).lerp(v2.copy(p.logo).multiplyScalar(fit), 1 - k)
@@ -160,7 +166,7 @@ onMounted(async () => {
   gsap.ticker.add(render)
 
   stop = () => {
-    gsap.ticker.remove(render); removeEventListener('pointermove', onMove); ro.disconnect(); io.disconnect(); unwatch(); unrun()
+    gsap.ticker.remove(render); removeEventListener('pointermove', onMove); link?.removeEventListener('pointerenter', spin); ro.disconnect(); io.disconnect(); unwatch(); unrun()
     pieces.forEach((p) => p.mesh.geometry.dispose()); material.dispose(); envRT?.dispose(); pmrem.dispose(); renderer.dispose()
   }
 })

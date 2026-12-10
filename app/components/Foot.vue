@@ -32,7 +32,7 @@ const top = () => {
       </div>
     </Win>
 
-    <Win field="fan" class="f-next" :order="1" :ramp="next.ramp">
+    <Win field="fan" class="f-next" :order="1" :ramp="next.ramp" :style="wsVars(next)">
       <NuxtLink :to="next.path" class="f-next-in" :style="wsVars(next)">
         <span class="chrome f-label">{{ next.n === 1 ? t('Back to', 'Retour à') : t('Next', 'Ensuite') }}</span>
         <span class="f-next-name">{{ L(next.label) }}<Arrow class="f-arrow" /></span>
@@ -94,6 +94,7 @@ const top = () => {
 .f-label { color: var(--fg-2); }
 .f-in, .f-next-in { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; padding: clamp(18px, 1.8vw, 26px); }
 .f-next-in { color: var(--key); text-decoration: none; }
+.f-next :deep(.win::after) { opacity: 1; } /* the next workspace's contour, always on */
 .f-next-name { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: clamp(30px, 3vw, 46px); letter-spacing: -.035em; line-height: 1.06; }
 .f-arrow { width: 26px; height: 26px; transition: translate .35s var(--ease-out); }
 .f-next-in:hover .f-arrow { translate: 6px 0; }
