@@ -1,18 +1,21 @@
 <script setup lang="ts">
-// The bar: always there, like Waybar. One icon per workspace, the language switch at the bottom.
+// The bar: always there, like Waybar. The logo, one icon per workspace, the language switch at the bottom.
+// The active workspace's tile is one element that slides between icons and blends to the new colours.
 // Vertical on the left from 768px, a floating pill bar at the bottom below that.
 const { t, L, lang, setLang } = useLang()
 const route = useRoute()
 const current = computed(() => wsOf(route.path).n)
+const index = computed(() => current.value - 1)
 </script>
 
 <template>
   <nav class="bar" :aria-label="t('Workspaces', 'Espaces de travail')">
-    <NuxtLink to="/" class="mark" aria-label="Tim Lacault">TL</NuxtLink>
-    <ul class="ws">
+    <NuxtLink to="/" class="mark" aria-label="Tim Lacault"><Logo /></NuxtLink>
+    <ul class="ws" :style="{ '--i': index }">
+      <li class="hl" aria-hidden="true" />
       <li v-for="w in workspaces" :key="w.n">
         <NuxtLink
-          :to="w.path" class="chip" :style="wsVars(w)"
+          :to="w.path" class="chip"
           :aria-current="current === w.n ? 'page' : undefined"
           :aria-label="L(w.label)" :aria-keyshortcuts="String(w.n)"
         >
@@ -33,25 +36,30 @@ const current = computed(() => wsOf(route.path).n)
   display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 0;
   background: var(--surface); border-radius: var(--radius); outline: 1px solid var(--hair); outline-offset: -1px;
 }
-.mark { font: 800 14px/1 var(--sans); letter-spacing: -.04em; text-decoration: none; color: var(--fg); }
-.ws { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.chip {
-  position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
-  color: var(--fg-2); text-decoration: none; isolation: isolate;
-  transition: color .2s, background-color .2s, transform .3s cubic-bezier(.34, 1.4, .64, 1);
-}
-.chip svg { width: 19px; height: 19px; }
-.chip:hover { color: var(--fg); background: var(--raised); }
-/* Active: a small piece of the workspace's own field, a soft mesh of its colourway with a lit edge. */
-.chip[aria-current] { color: #121214; transform: scale(1.04); /* the system's one overshoot */ }
-.chip[aria-current]::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+.mark { display: block; width: 22px; color: var(--fg); transition: rotate .6s var(--ease-out); }
+.mark:hover { rotate: 90deg; }
+.ws { position: relative; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+/* The sliding highlight: a small piece of the workspace's own field, a soft mesh of its colourway with a
+   lit edge. Its colours are registered properties (main.css), so they blend while it travels. */
+.hl {
+  position: absolute; left: 0; top: 0; width: 40px; height: 40px; border-radius: 12px;
+  translate: 0 calc(var(--i) * 46px);
   background:
     radial-gradient(120% 90% at 20% 0%, var(--r8), transparent 60%),
     radial-gradient(100% 100% at 100% 100%, var(--r4), transparent 70%),
     linear-gradient(160deg, var(--r6), var(--r5) 55%, var(--r3));
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25), 0 6px 18px -6px var(--r4);
+  transition: translate .55s cubic-bezier(.34, 1.4, .64, 1), --r3 .5s, --r4 .5s, --r5 .5s, --r6 .5s, --r8 .5s; /* the system's one overshoot */
 }
+.chip {
+  position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
+  color: var(--fg-2); text-decoration: none; isolation: isolate;
+  transition: color .25s, background-color .2s;
+}
+.chip svg { width: 19px; height: 19px; }
+.chip:hover { color: var(--fg); background: var(--raised); }
+.chip[aria-current] { color: #121214; transition-delay: .12s; }
+.chip[aria-current]:hover { background: transparent; }
 .tip {
   position: absolute; left: calc(100% + 14px); top: 50%; translate: -4px -50%;
   display: inline-flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; border-radius: 10px;
@@ -74,7 +82,8 @@ const current = computed(() => wsOf(route.path).n)
     background: rgb(22 22 24 / .92);
   }
   .ws { flex-direction: row; gap: 4px; }
-  .chip { width: 46px; border-radius: 999px; }
+  .chip, .hl { width: 46px; border-radius: 999px; }
+  .hl { translate: calc(var(--i) * 50px) 0; }
   .tip { display: none; }
 }
 </style>

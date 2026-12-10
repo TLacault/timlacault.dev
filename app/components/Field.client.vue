@@ -16,7 +16,7 @@ const WALL = 4 // kind index of the wallpaper
 const FRAG = `#version 300 es
 precision highp float;
 uniform vec2 uRes;
-uniform float uT, uKind, uGain;
+uniform float uT, uKind, uGain, uShift;
 uniform vec3 uRamp[8];
 out vec4 o;
 
@@ -70,7 +70,7 @@ void main() {
   vec2 q = (px - uRes * .5) / uRes.y; // centred, in units of the height
   float a = uRes.x / uRes.y;
   vec3 col = uKind > 3.5
-    ? vec3(.047, .047, .055) + field(2., q * .7, a, uT * .4) * .2 // wallpaper: a slow blob field, kept dim
+    ? vec3(.047, .047, .055) + field(2., (q - vec2(0., uShift)) * .7, a, uT * .4) * .2 // wallpaper: slow blobs, kept dim, drifting at a fraction of the scroll
     : vec3(.086, .086, .094) + field(uKind, q, a, uT) * uGain;
   col += (hash(floor(px)) - .5) / 255.; // static dither against banding, not visible as grain
   o = vec4(col, 1.);
@@ -103,7 +103,7 @@ onMounted(async () => {
   gl.linkProgram(prog); gl.useProgram(prog)
   gl.bindVertexArray(gl.createVertexArray())
   const u = (n: string) => gl.getUniformLocation(prog, n)
-  const U = { res: u('uRes'), t: u('uT'), ramp: u('uRamp'), kind: u('uKind'), gain: u('uGain') }
+  const U = { res: u('uRes'), t: u('uT'), ramp: u('uRamp'), kind: u('uKind'), gain: u('uGain'), shift: u('uShift') }
 
   const setRamp = (r: string[]) => gl.uniform3fv(U.ramp, r.flatMap(hex))
   setRamp(props.ramp)
@@ -133,6 +133,7 @@ onMounted(async () => {
     energy += (Math.min(Math.abs(lenis?.velocity ?? 0) * 0.12, 4) - energy) * 0.06
     if (!still) t += (dt / 1000) * (0.8 + energy)
     gl.uniform1f(U.t, t)
+    gl.uniform1f(U.shift, (scrollY * 0.15) / innerHeight) // parallax: the wallpaper moves at 15% of the page
     paint(wall, ...fit(c, innerWidth, innerHeight), WALL, 1)
     for (const f of fieldWindows) {
       const b = f.el.getBoundingClientRect()

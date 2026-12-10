@@ -11,6 +11,9 @@ export default defineNuxtPlugin((nuxt) => {
   })
   nuxt.hook('page:finish', () => setTimeout(() => html.classList.remove('ws-vt'), 600))
 
+  // html.scrolled once the page has moved: hides the hero's call to scroll.
+  addEventListener('scroll', () => html.classList.toggle('scrolled', scrollY > 40), { passive: true })
+
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return
     if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return

@@ -24,10 +24,17 @@
 @media (max-width: 767px) { :root { --gap: 10px; --gap-out: 12px; --bar: 58px; } }
 
 @property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+/* Registered so the bar's sliding highlight can blend from one colourway to the next. */
+@property --r3 { syntax: '<color>'; initial-value: #000; inherits: true; }
+@property --r4 { syntax: '<color>'; initial-value: #000; inherits: true; }
+@property --r5 { syntax: '<color>'; initial-value: #000; inherits: true; }
+@property --r6 { syntax: '<color>'; initial-value: #000; inherits: true; }
+@property --r8 { syntax: '<color>'; initial-value: #000; inherits: true; }
 @keyframes border-turn { to { --angle: 360deg; } }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--wall); color: var(--fg); scrollbar-width: thin; scrollbar-color: #2c2c31 var(--wall); }
+html { background: var(--wall); color: var(--fg); scrollbar-width: none; } /* no scrollbar: the hero's cue invites the scroll */
+html::-webkit-scrollbar { display: none; }
 body {
   margin: 0;
   font: 450 17px/1.55 var(--sans);
@@ -70,7 +77,7 @@ html.ws-vt::view-transition-old(root), html.ws-vt::view-transition-new(root) { a
 /* Windows slide out of view at the bar's edge, not under it. */
 ::view-transition-group(ws) { clip-path: inset(0 0 0 calc(var(--bar) + var(--gap-out) + var(--gap))); }
 @media (max-width: 767px) { ::view-transition-group(ws) { clip-path: inset(0 0 calc(var(--bar) + var(--gap-out) + var(--gap)) 0); } }
-::view-transition-new(bar) { animation: none; }
+::view-transition-new(bar), ::view-transition-group(osd), ::view-transition-new(osd) { animation: none; }
 ::view-transition-old(ws) { animation: ws-out .42s var(--ease-push) both; }
 ::view-transition-new(ws) { animation: ws-in .42s var(--ease-push) both; }
 html[data-dir='prev']::view-transition-old(ws) { animation-name: ws-out-prev; }

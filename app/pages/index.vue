@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Workspace 1 · Me. The first screen is tiled to fill the viewport like a real desktop; below it the
 // workspace scrolls: selected work, client sites, then the close. Layout: docs/v3-guidelines.md §8.
+import gsap from 'gsap'
 import { clients, projects, type Project } from '~/data/projects'
 
 const { t, L, lang } = useLang()
@@ -8,14 +9,25 @@ const [badminton, mobilit] = projects as [Project, Project]
 const featured = ['chez-agathe', 'lbc-boxing', 'la-terrasse-doree', 'fournil-de-birdy', 'latelier-de-christophe']
   .map((s) => clients.find((c) => c.slug === s)!)
 const presence = usePresence()
+
+// Parallax: screenshots sit a little larger than their windows and slide inside them as the page scrolls.
+const root = useTemplateRef<HTMLElement>('root')
+useGsap(root, (mm) => {
+  mm.add(MOTION_OK, () => {
+    for (const img of root.value!.querySelectorAll<HTMLElement>('.p-shot img, .p-third img, .p-half img, .site-in img')) {
+      gsap.fromTo(img, { yPercent: -4, scale: 1.1 }, { yPercent: 4, scale: 1.1, ease: 'none', scrollTrigger: { trigger: img.closest('.win'), start: 'top bottom', end: 'bottom top', scrub: true } })
+    }
+  })
+})
 const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
 </script>
 
 <template>
-  <div class="ws-me">
+  <div ref="root" class="ws-me">
     <!-- First screen -->
     <section class="tiles screen">
       <Win field="arcs" class="hero" :order="0" active>
+        <Mark3D :ramp="workspaces[0]!.ramp" />
         <div class="hero-in">
           <h1 class="display name" v-reveal.rise="1">Tim Lacault</h1>
           <p class="lede" v-reveal.rise="2">{{ t('Software engineer in Bordeaux. I build websites that feel alive.', 'Ingénieur logiciel à Bordeaux. Je construis des sites qui ont du vivant.') }}</p>
@@ -24,6 +36,9 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
             <a href="#work" class="pill">{{ t('See the work', 'Voir le travail') }}</a>
           </div>
         </div>
+        <a href="#work" class="cue chrome" :aria-label="t('Scroll to the work', 'Défiler vers le travail')">
+          <span class="cue-line" aria-hidden="true" />{{ t('Scroll', 'Défiler') }}
+        </a>
       </Win>
 
       <Win field="rings" class="avail" :order="1">
@@ -168,11 +183,27 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
 .push { grid-column: 11 / 13; grid-row: 5 / 7; }
 
 .hero-in {
-  height: 100%; display: grid; place-content: center; justify-items: center; gap: 22px;
+  position: relative; z-index: 1; height: 100%; display: grid; place-content: center; justify-items: center; gap: 22px;
   padding: 48px clamp(24px, 5vw, 72px); text-align: center;
 }
 .name { font-size: clamp(3.2rem, 7vw, 7.5rem); color: var(--key); }
 .lede { max-width: 30ch; font-size: clamp(18px, 1.45vw, 22px); line-height: 1.35; color: var(--key); text-wrap: balance; }
+/* Call to scroll: a drop running down a hairline, gone once the page moves (html.scrolled). */
+.cue {
+  position: absolute; z-index: 1; left: 50%; bottom: 22px; translate: -50% 0;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  color: var(--fg-2); text-decoration: none; transition: opacity .4s, translate .5s var(--ease-out);
+}
+.cue:hover { color: var(--fg); }
+:global(html.scrolled .cue) { opacity: 0; translate: -50% 12px; pointer-events: none; }
+.cue-line { position: relative; width: 1.5px; height: 46px; border-radius: 2px; background: rgb(255 255 255 / .14); overflow: hidden; }
+.cue-line::after {
+  content: ''; position: absolute; inset: 0 0 auto; height: 16px; border-radius: inherit;
+  background: linear-gradient(transparent, var(--key));
+  animation: cue-drop 1.9s var(--ease-io) infinite;
+}
+@keyframes cue-drop { from { translate: 0 -16px; } to { translate: 0 46px; } }
+.cue { flex-direction: column-reverse; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; }
 
 .avail-in { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 18px; padding: clamp(20px, 2vw, 30px); }
@@ -208,7 +239,7 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
 .p-third { grid-column: span 4; aspect-ratio: 16 / 9; }
 .p-half { grid-column: span 6; aspect-ratio: 16 / 9; }
 .media img, .p-shot img, .p-third img, .p-half img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-:deep(.win.full) img { object-fit: contain; object-position: center; background: var(--surface); }
+:deep(.win.full) img { object-fit: contain; object-position: center; background: var(--surface); transform: none !important; }
 
 .info { height: 100%; display: flex; flex-direction: column; gap: 12px; padding: clamp(22px, 2.2vw, 34px); }
 .year { font-size: clamp(56px, 6vw, 96px); color: var(--key); }

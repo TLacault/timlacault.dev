@@ -15,6 +15,8 @@ useHead(() => ({
     <NuxtPage />
   </main>
   <Bar />
+  <Osd />
+  <Loader />
 </template>
 
 <style scoped>

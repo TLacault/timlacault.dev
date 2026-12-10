@@ -6,7 +6,9 @@
 export default defineNuxtPlugin((nuxt) => {
   let io: IntersectionObserver | undefined
   const still = import.meta.client && matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Held back while the loader is up (html.loading), then played when it hands over (tl:ready).
   const show = (el: HTMLElement) => {
+    if (document.documentElement.classList.contains('loading')) { addEventListener('tl:ready', () => show(el), { once: true }); return }
     el.dataset.shown = ''
     if (still) return
     const i = Number(el.dataset.reveal || 0)
