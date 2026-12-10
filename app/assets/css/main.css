@@ -1,76 +1,80 @@
+/* v3: Tim's desktop. Tokens follow docs/v3-guidelines.md. --r1..--r8 and --key are the current
+   workspace's colourway, set on <html> by app.vue. */
 :root {
-  --ink: #0d0d0f;
-  --ink-2: #151518;
-  --fg: #ededea;
-  --fg-2: #8e8e93;
-  --line: #26262b;
-  --accent: #4d7cff;
+  --wall: #0c0c0e;
+  --surface: #161618;
+  --raised: #1e1e21;
+  --hair: rgb(255 255 255 / .08);
+  --fg: #f2f0ec;
+  --fg-2: rgb(242 240 236 / .62);
+  --scrim: rgb(28 28 30 / .72);
 
   --sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
-  --mono: 'Departure Mono', ui-monospace, monospace;
-
-  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-out: cubic-bezier(.3, .95, .85, 1);
+  --ease-push: cubic-bezier(.24, .55, .37, 1);
   --ease-io: cubic-bezier(.65, 0, .35, 1);
-  --margin: max(20px, 6vw);
+
+  --radius: 14px;
+  --gap: 10px;
+  --gap-out: 20px;
+  --bar: 64px;
 
   color-scheme: dark;
 }
+@media (max-width: 767px) { :root { --gap: 8px; --gap-out: 12px; --bar: 60px; } }
+
+@property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+@keyframes border-turn { to { --angle: 360deg; } }
 
 *, *::before, *::after { box-sizing: border-box; }
-html {
-  background: var(--ink);
-  color: var(--fg);
-  scrollbar-width: none; /* replaced by <ScrollRail> (Tim, 2026-11-03) */
-}
-html::-webkit-scrollbar { display: none; }
+html { background: var(--wall); color: var(--fg); scrollbar-width: thin; scrollbar-color: #2c2c31 var(--wall); }
 body {
   margin: 0;
-  font: 420 17px/1.55 var(--sans);
+  font: 400 17px/1.5 var(--sans);
   font-stretch: 100%;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
 h1, h2, h3, p { margin: 0; }
 a { color: inherit; }
-::selection { background: var(--accent); color: var(--ink); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+img { display: block; max-width: 100%; }
+::selection { background: var(--key); color: #111; }
+:focus-visible { outline: 2px solid var(--key); outline-offset: 3px; }
 
-.display {
-  font-weight: 800;
-  font-stretch: 125%;
-  letter-spacing: -0.03em;
-  line-height: .9;
-  text-transform: uppercase;
-}
-.mono { font-family: var(--mono); font-size: 13px; letter-spacing: 0; line-height: 1.5; }
-.muted { color: var(--fg-2); }
+.display { font-weight: 900; font-stretch: 125%; letter-spacing: -.025em; line-height: .92; text-wrap: balance; }
+.accent { font-weight: 800; font-style: italic; font-stretch: 62%; letter-spacing: -.01em; line-height: .9; }
+.chrome { font: 600 13px/1.2 var(--sans); font-stretch: 85%; font-variant-numeric: tabular-nums; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Loader text waits for its fonts (html.fonts, set by the head script in nuxt.config): global and
-   render-blocking, so even the very first paint can't show a fallback face. */
-.loader > * { opacity: 0; transition: opacity .5s var(--ease-out); }
-html.fonts .loader > * { opacity: 1; }
-
-.btn {
-  display: inline-flex; align-items: center; gap: .6em; border: 0; cursor: pointer; /* <button> CTAs too: no UA border */
-  height: 48px; padding: 0 24px; border-radius: 999px;
-  background: var(--accent); color: var(--ink);
-  font: 700 15px/1 var(--sans); font-stretch: 112.5%; text-decoration: none; white-space: nowrap;
-  transition: transform .16s var(--ease-out);
+/* Pills: the only control shape. One white pill per view. */
+.pill {
+  display: inline-flex; align-items: center; gap: .55em; height: 48px; padding: 0 24px;
+  border: 0; border-radius: 999px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  font: 700 16px/1 var(--sans); font-stretch: 100%;
+  background: var(--scrim); color: var(--fg);
+  transition: transform .16s var(--ease-out), background-color .2s;
 }
-.btn:active { transform: scale(.97); }
+.pill:hover { background: rgb(44 44 48 / .85); }
+.pill.primary { background: #fff; color: #111; }
+.pill.primary:hover { background: #e9e7e2; }
+.pill:active { transform: scale(.97); }
+.pill svg { width: 18px; height: 18px; flex: none; }
 
-/* <Cursor> replaces the native pointer on fine pointers; fields keep their caret. */
-.has-cursor, .has-cursor * { cursor: none !important; }
-.has-cursor :is(input, textarea, select) { cursor: auto !important; }
+/* Workspace switch: Hyprland's sideways slide. Only the workspace (main) moves; the bar stays.
+   html.ws-vt and data-dir are set by plugins/workspaces.client.ts around the navigation. */
+html.ws-vt main { view-transition-name: ws; }
+html.ws-vt::view-transition-old(root), html.ws-vt::view-transition-new(root) { animation: none; }
+::view-transition-group(ws) { animation: none; }
+::view-transition-old(ws) { animation: ws-out .42s var(--ease-push) both; }
+::view-transition-new(ws) { animation: ws-in .42s var(--ease-push) both; }
+html[data-dir='prev']::view-transition-old(ws) { animation-name: ws-out-prev; }
+html[data-dir='prev']::view-transition-new(ws) { animation-name: ws-in-prev; }
+@keyframes ws-out { to { translate: -100vw 0; } }
+@keyframes ws-in { from { translate: 100vw 0; } }
+@keyframes ws-out-prev { to { translate: 100vw 0; } }
+@keyframes ws-in-prev { from { translate: -100vw 0; } }
 
-/* Language switch (useLang().setLang): only the page content (main) blurs up and away and settles
-   back in the other language. The glass docks stay out of it (a captured layer loses its blur) and
-   swap their labels with their own small transition. The root (background, blue backdrop) holds still, and the glyph canvas
-   is its own live layer, so the glyphs visibly re-form into the new words during the switch. */
-::view-transition-group(tl-field) { animation: none; }
-::view-transition-old(tl-field) { display: none; }
-::view-transition-new(tl-field) { animation: none; }
+/* Language switch (useLang().setLang): the workspace blurs out of one language into the other. */
 html.lang-vt main { view-transition-name: tl-main; }
 html.lang-vt::view-transition-group(root), html.lang-vt::view-transition-new(root) { animation: none; }
 html.lang-vt::view-transition-old(root) { display: none; }
@@ -81,7 +85,9 @@ html.lang-vt::view-transition-new(tl-main) { animation: lang-in .62s var(--ease-
 @keyframes lang-in { from { opacity: 0; filter: blur(10px); translate: 0 10px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+  }
 }
 
 /* v-reveal (plugins/reveal.ts): hidden until it first enters the viewport. */

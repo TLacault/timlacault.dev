@@ -1,25 +1,31 @@
-// v-reveal: the element rises in, unblurring, the first time it enters the viewport.
-// v-reveal="i" staggers siblings by i × 70 ms. It runs on the Web Animations API with `transform`, so it
-// never clobbers an element's own CSS transitions or its `translate` hover lift. Hidden before that by
-// html.reveal (set in the head script) so nothing flashes; reduced motion just shows it.
+// v-reveal: plays once, the first time the element enters the viewport.
+//   v-reveal="i"       a window opening (Hyprland popin): scale .92 → 1 and fade, staggered i × 80 ms.
+//   v-reveal.rise="i"  text: fade and rise 48px, staggered i × 100 ms.
+// Web Animations API on `transform`, so it never clobbers the element's own CSS transitions. Hidden before that
+// by html.reveal (head script) so nothing flashes; reduced motion just shows it.
 export default defineNuxtPlugin((nuxt) => {
   let io: IntersectionObserver | undefined
   const still = import.meta.client && matchMedia('(prefers-reduced-motion: reduce)').matches
   const show = (el: HTMLElement) => {
     el.dataset.shown = ''
     if (still) return
+    const i = Number(el.dataset.reveal || 0)
+    const rise = el.dataset.rise !== undefined
     el.animate(
-      [{ opacity: 0, transform: 'translateY(32px) scale(.985)', filter: 'blur(8px)' }, { opacity: 1, transform: 'none', filter: 'none' }],
-      { duration: 1000, delay: Number(el.dataset.reveal || 0) * 70, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' },
+      rise
+        ? [{ opacity: 0, transform: 'translateY(48px)' }, { opacity: 1, transform: 'none' }]
+        : [{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }],
+      { duration: rise ? 650 : 600, delay: i * (rise ? 100 : 80), easing: 'cubic-bezier(.3, .95, .85, 1)', fill: 'backwards' },
     )
   }
   nuxt.vueApp.directive<HTMLElement, number | undefined>('reveal', {
-    getSSRProps: (b) => ({ 'data-reveal': b.value ?? '' }),
+    getSSRProps: (b) => ({ 'data-reveal': b.value ?? '', ...(b.modifiers.rise ? { 'data-rise': '' } : {}) }),
     mounted(el, b) {
       el.dataset.reveal = String(b.value ?? '')
+      if (b.modifiers.rise) el.dataset.rise = ''
       io ??= new IntersectionObserver((entries) => {
         for (const e of entries) if (e.isIntersecting) { io!.unobserve(e.target); show(e.target as HTMLElement) }
-      }, { rootMargin: '0px 0px -8% 0px' })
+      }, { rootMargin: '0px 0px -6% 0px' })
       io.observe(el)
     },
     unmounted: (el) => io?.unobserve(el),
