@@ -245,7 +245,7 @@ const current = computed(() => props.sites[active.value]!)
   background: rgb(22 22 24 / .55); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16), 0 12px 40px rgb(0 0 0 / .35);
   color: var(--fg); font: 700 13px/1 var(--sans); letter-spacing: .01em;
-  transition: width .35s var(--ease-out), height .35s var(--ease-out), background-color .3s, color .3s;
+  transition: scale .35s var(--ease-out), background-color .3s, color .3s; /* scale composes with GSAP's show/hide transform */
 }
 .cursor > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 6px; transition: opacity .25s, translate .35s var(--ease-out); }
 .cursor svg { width: 13px; height: 13px; }
@@ -253,7 +253,7 @@ const current = computed(() => props.sites[active.value]!)
 .cursor.visit { background: var(--key); color: #111; box-shadow: none; }
 .cursor.visit .c-drag { opacity: 0; translate: 0 -8px; }
 .cursor.visit .c-visit { opacity: 1; translate: 0 0; }
-.cursor.pressed { width: 72px; height: 72px; }
+.cursor.pressed { scale: .75; }
 .cursor.pressed .c-drag { gap: 14px; }
 
 @media (max-width: 767px) {
