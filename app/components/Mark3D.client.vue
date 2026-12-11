@@ -15,11 +15,13 @@ import gsap from 'gsap'
 //   loader: the pieces fly in and lock each time `run` changes (not on mount: the loader decides when), the way the
 //           destination workspace (`theme`, its path) moves its background pieces: Home's logo closing up from open,
 //           Projects' pieces arriving from depth layer after layer, Freelance's spiralling in on an orbit, Contact's
-//           flying in from the bottom left like the send icon. Renders only while `active`.
+//           flying in from the bottom left like the send icon. Renders only while `active`. Its canvas is the whole
+//           cover; `frame` (cover px, read every frame) is the box its camera frames, as if the canvas were that box:
+//           the loader moves it from a square in the middle onto the hero's window to hand its logo over.
 // Shaders compile before the first frame (compileAsync), so the first frames don't stall.
 // Mouse and scroll move the camera and the pieces: the depth gives the parallax. three.js loads on demand;
 // reduced motion gets the final state, still.
-const props = withDefaults(defineProps<{ ramp: string[], mode: 'hero' | 'footer' | 'icon' | 'loader', run?: number, active?: boolean, theme?: string, aside?: boolean }>(), { run: 0, active: true, theme: '/', aside: false })
+const props = withDefaults(defineProps<{ ramp: string[], mode: 'hero' | 'footer' | 'icon' | 'loader', run?: number, active?: boolean, theme?: string, aside?: boolean, frame?: { x: number, y: number, w: number, h: number, fit: number, ax: number, ay: number } }>(), { run: 0, active: true, theme: '/', aside: false, frame: undefined })
 const host = useTemplateRef<HTMLDivElement>('host')
 // The host carries its mode as data-mode, not a class: a parent's scoped .loader or .hero would style it.
 const emit = defineEmits<{ ready: [] }>()
@@ -153,6 +155,17 @@ onMounted(async () => {
     camera.position.x = eased.x * 0.6 * tilt; camera.position.y = (-eased.y * 0.4 + away * 0.8) * tilt
     camera.lookAt(0, away * 0.8, 0)
     const k = state.open
+    const f = props.mode === 'loader' ? props.frame : undefined
+    if (f) {
+      // The camera of a canvas the size of `frame`, widened to this whole canvas: the frame's box shows exactly
+      // what a canvas of that box would (the hero's, at the hand-over's end).
+      const W = el.clientWidth, H = el.clientHeight, n = camera.near, top = n * Math.tan((camera.fov * Math.PI) / 360), right = top * (f.w / f.h)
+      camera.projectionMatrix.makePerspective(-right + (-f.x / f.w) * 2 * right, -right + ((W - f.x) / f.w) * 2 * right,
+        top - (-f.y / f.h) * 2 * top, top - ((H - f.y) / f.h) * 2 * top, n, camera.far)
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+      viewW = viewH * (f.w / f.h); fit = f.fit
+      group.position.set(f.ax * viewW * (1 - k), f.ay * viewH * (1 - k), 0)
+    }
     // footer: the logo sits in the close's right part (wide window) or its top (narrow)
     if (props.mode === 'hero' && props.aside) group.position.set(at[0] * viewW * (1 - k), at[1] * viewH * (1 - k), 0)
     if (props.mode === 'footer') camera.aspect > 1.2 ? group.position.set(viewW * 0.27, 0, 0) : group.position.set(0, viewH * 0.24, 0)
