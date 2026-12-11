@@ -35,3 +35,26 @@ export const logoPieces = (THREE: typeof T) => LOGO.map((p) => {
   geo.translate(-c.x, -c.y, -c.z)
   return { name: p.name, geo, logo: c.setZ(0) }
 })
+
+// Safari has no requestIdleCallback: a timeout stands in.
+const idleCall = (f: () => void) => (globalThis.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 300) as unknown as number)
+const idleCancel = (id: number) => (globalThis.cancelIdleCallback ? cancelIdleCallback(id) : clearTimeout(id))
+
+/** One environment per colourway, built once and kept: a switch only swaps them. Building one (PMREM) blocks the
+ *  main thread, heavily on phones, and a switch starts its fade in that same moment. `warm` builds the rest while
+ *  the browser is idle, one per idle moment. */
+export function logoEnvironments(THREE: typeof T, pmrem: T.PMREMGenerator) {
+  const made = new Map<string, T.WebGLRenderTarget>()
+  const get = (r: string[]) => {
+    let rt = made.get(r.join())
+    if (!rt) made.set(r.join(), rt = logoEnvironment(THREE, pmrem, r))
+    return rt
+  }
+  let idle = 0
+  const warm = (ramps: string[][]) => {
+    const next = ramps.find((r) => !made.has(r.join()))
+    if (next) idle = idleCall(() => { get(next); warm(ramps) })
+  }
+  const dispose = () => { idleCancel(idle); made.forEach((rt) => rt.dispose()); made.clear() }
+  return { get, warm, dispose }
+}

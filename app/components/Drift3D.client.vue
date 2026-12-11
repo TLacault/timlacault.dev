@@ -44,9 +44,10 @@ onMounted(async () => {
 
   const scene = new THREE.Scene()
   const pmrem = new THREE.PMREMGenerator(renderer)
-  let envRT: THREE.WebGLRenderTarget | undefined
-  const environment = (r: string[]) => { envRT?.dispose(); envRT = logoEnvironment(THREE, pmrem, r); scene.environment = envRT.texture }
+  const envs = logoEnvironments(THREE, pmrem) // each colourway built once, the others while idle: a switch only swaps
+  const environment = (r: string[]) => { scene.environment = envs.get(r).texture }
   environment(props.ws.ramp)
+  envs.warm(workspaces.map((w) => w.ramp))
   const unwatch = watch(() => props.ws.ramp, environment)
   scene.environmentIntensity = 2.8 // brighter than the hero mark: it has to glint through the dark glass
 
@@ -114,6 +115,7 @@ onMounted(async () => {
     })
   }
   const render = (_: number, dt: number) => {
+    if (document.documentElement.classList.contains('ld-shut')) return // under the cover: unseen, rests
     const m = MODES[props.ws.path]
     for (const set of sets) set.group.visible = !m
     for (const p of loose) p.mesh.visible = !!m
@@ -145,7 +147,7 @@ onMounted(async () => {
   stop = () => {
     alive = false
     gsap.ticker.remove(render); removeEventListener('resize', resize); removeEventListener('pointermove', onMove); unwatch()
-    kit.forEach((p) => p.geo.dispose()); material.dispose(); envRT?.dispose(); pmrem.dispose(); renderer.dispose()
+    kit.forEach((p) => p.geo.dispose()); material.dispose(); envs.dispose(); pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss()
   }
   await renderer.compileAsync(scene, camera).catch(() => {})
   if (alive) gsap.ticker.add(render)

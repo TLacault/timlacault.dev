@@ -35,24 +35,37 @@ SCATTER.loader = SCATTER.footer!
 SCATTER.icon = SCATTER.hero!
 const CAM_Z = { hero: 10, footer: 8.5, icon: 4.4, loader: 10 } // loader = hero: it hands its mark over to the hero's
 
-let stop = () => {}
-onBeforeUnmount(() => stop())
+let stop = () => {}, gone = false
+onBeforeUnmount(() => { gone = true; stop() })
 onMounted(async () => {
   await nextTick() // .client components render after mount
   const el = host.value
   if (!el) return
   const THREE = await import('three')
+  // Set up over several frames, not in one long task: a hero mounts mid-switch, while the loader's pieces fly in,
+  // and on a phone the context, the environment and the geometry together stalled them. A mark unmounted meanwhile
+  // (a fast switch) stops there, releasing its context.
+  const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)))
+  await frame()
+  if (gone) return
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' })
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   el.appendChild(renderer.domElement)
+  await frame()
+  if (gone) { renderer.dispose(); renderer.forceContextLoss(); return }
 
   const scene = new THREE.Scene()
   const pmrem = new THREE.PMREMGenerator(renderer)
-  let envRT: THREE.WebGLRenderTarget | undefined
-  const environment = (r: string[]) => { envRT?.dispose(); envRT = logoEnvironment(THREE, pmrem, r); scene.environment = envRT.texture }
+  // The loader and the bar's icon change colourway with every switch: each colourway's environment is built once
+  // (the others while the browser is idle), so a switch only swaps them.
+  const envs = logoEnvironments(THREE, pmrem)
+  const environment = (r: string[]) => { scene.environment = envs.get(r).texture }
   environment(props.ramp)
+  if (props.mode === 'loader' || props.mode === 'icon') envs.warm(workspaces.map((w) => w.ramp))
+  await frame()
+  if (gone) { envs.dispose(); pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss(); return }
   const unwatch = watch(() => props.ramp, environment)
   scene.environmentIntensity = props.mode === 'icon' ? 1.8 : 1.3
 
@@ -70,8 +83,9 @@ onMounted(async () => {
   })
 
   let viewW = 1, viewH = 1, fit = 1 // fit: smaller pieces in narrow (portrait) windows
+  let W = 1, H = 1 // the canvas, kept here: read every frame from layout, it forced one while a page mounted
   const resize = () => {
-    const w = el.clientWidth, h = el.clientHeight
+    const w = W = el.clientWidth, h = H = el.clientHeight
     renderer.setSize(w, h, false)
     camera.aspect = w / h; camera.updateProjectionMatrix()
     viewH = 2 * camZ * Math.tan((camera.fov * Math.PI) / 360); viewW = viewH * camera.aspect
@@ -135,13 +149,16 @@ onMounted(async () => {
   const v = new THREE.Vector3(), v2 = new THREE.Vector3()
   const render = () => {
     if (!visible || !props.active) return
+    // Under a shut cover the page can't be seen: the hero and the footer rest, so a phone spends the switch on the loader.
+    if ((props.mode === 'hero' || props.mode === 'footer') && document.documentElement.classList.contains('ld-shut')) return
     if (!still) t = gsap.ticker.time // one clock for every mark: the loader's and the hero's turn in step
     eased.x += (pointer.x - eased.x) * 0.05; eased.y += (pointer.y - eased.y) * 0.05
     scene.environmentRotation.set(0.2, t * 0.18, 0) // the reflections drift across the black
-    const r = el.getBoundingClientRect()
+    // Only the hero and the footer need where they are; the loader and the icon don't read layout every frame.
+    const r = props.mode === 'hero' || props.mode === 'footer' ? el.getBoundingClientRect() : undefined
     let away = 0
-    if (props.mode === 'hero') away = Math.min(Math.max(-r.top / r.height, 0), 1) // 0 → 1 as the hero scrolls out
-    else if (props.mode === 'footer' && !still) {
+    if (r && props.mode === 'hero') away = Math.min(Math.max(-r.top / r.height, 0), 1) // 0 → 1 as the hero scrolls out
+    else if (r && props.mode === 'footer' && !still) {
       // px left to scroll before it's whole: the page's bottom on the one-screen footer; on the stacked
       // (narrow) one, the close's own bottom reaching the screen's.
       const left = camera.aspect > 1.2 ? document.documentElement.scrollHeight - innerHeight - scrollY : r.bottom - innerHeight * 0.96
@@ -159,7 +176,7 @@ onMounted(async () => {
     if (f) {
       // The camera of a canvas the size of `frame`, widened to this whole canvas: the frame's box shows exactly
       // what a canvas of that box would (the hero's, at the hand-over's end).
-      const W = el.clientWidth, H = el.clientHeight, n = camera.near, top = n * Math.tan((camera.fov * Math.PI) / 360), right = top * (f.w / f.h)
+      const n = camera.near, top = n * Math.tan((camera.fov * Math.PI) / 360), right = top * (f.w / f.h)
       camera.projectionMatrix.makePerspective(-right + (-f.x / f.w) * 2 * right, -right + ((W - f.x) / f.w) * 2 * right,
         top - (-f.y / f.h) * 2 * top, top - ((H - f.y) / f.h) * 2 * top, n, camera.far)
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
@@ -194,7 +211,8 @@ onMounted(async () => {
   stop = () => {
     alive = false
     gsap.ticker.remove(render); removeEventListener('pointermove', onMove); link?.removeEventListener('pointerenter', spin); ro.disconnect(); io.disconnect(); unwatch(); unrun()
-    pieces.forEach((p) => p.mesh.geometry.dispose()); material.dispose(); envRT?.dispose(); pmrem.dispose(); renderer.dispose()
+    pieces.forEach((p) => p.mesh.geometry.dispose()); material.dispose(); envs.dispose(); pmrem.dispose(); renderer.dispose()
+    renderer.forceContextLoss() // release the context now: dispose() keeps it, and every switch mounts a hero (browsers keep ~16, then drop the oldest: the wallpaper)
   }
   await renderer.compileAsync(scene, camera).catch(() => {})
   if (alive) gsap.ticker.add(render)

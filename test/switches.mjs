@@ -1,11 +1,16 @@
 // Stress test for workspace switches: keys pressed during the first load, then 25 random sequences of 1-4
-// switches with random gaps. After each, the cover must be gone and the page be the last one asked for.
+// switches with random gaps. After each, the cover must be gone and the page be the last one asked for. At the end,
+// no WebGL context but a released mark's may have been lost (browsers keep ~16, then drop the oldest: the wallpaper).
 // usage: node test/switches.mjs   (dev server on :3300)
 import puppeteer from 'puppeteer-core'
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome-stable', headless: true, args: ['--use-gl=angle','--use-angle=gl-egl','--ignore-gpu-blocklist'] })
 const p = await b.newPage(); await p.setViewport({ width: 1440, height: 900 })
+await p.evaluateOnNewDocument(() => {
+  window.__lost = []
+  addEventListener('webglcontextlost', (e) => { if (!e.target.closest?.('.mark3d')) window.__lost.push(e.target.parentElement?.className || '?') }, true)
+})
 p.on('pageerror', (e) => console.log('[pageerror]', e.message))
 const PATH = { 1: '/', 2: '/projects', 3: '/freelance', 4: '/contact' }
 const state = () => p.evaluate(() => ({ path: location.pathname, cls: document.documentElement.className, vis: getComputedStyle(document.querySelector('.loader')).visibility }))
@@ -24,5 +29,10 @@ for (let i = 0; i < 25; i++) {
   const ok = good(s, PATH[seq.at(-1)[0]]); if (!ok) bad++
   if (!ok) console.log('BAD ', seq.map(([n, g]) => `${n}(+${g})`).join(' '), JSON.stringify(s))
 }
+// 24 switches a second apart: each mounts a hero, past the browser's context limit
+for (let i = 0; i < 24; i++) { await p.keyboard.press(`Digit${1 + (i % 4)}`); await wait(1000) }
+await wait(4500)
+const lost = await p.evaluate(() => window.__lost)
+if (lost.length) { bad++; console.log('BAD  contexts lost:', lost.join(', ')) }
 console.log(bad ? `${bad} failing` : 'fuzz: all ok')
 await b.close()

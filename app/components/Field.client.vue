@@ -147,17 +147,30 @@ onMounted(async () => {
   await nextTick() // .client components render after mount (Nuxt docs): the wallpaper's host exists from here
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   let mesh: ShaderMount | undefined, grain: ShaderMount | undefined
-  try {
-    // Soft by nature and frosted behind glass: rendered at 1× and capped, which keeps it cheap on phones.
-    mesh = new ShaderMount(wallEl.value!, meshGradientFragmentShader, {
-      u_colors: wallColors(props.accent), u_colorsCount: 5, u_distortion: 1, u_swirl: 1, u_grainMixer: 0.1, u_grainOverlay: 0, // the Grid's grain also jitters the mixing
-      u_fit: ShaderFitOptions.cover, u_scale: 1, u_rotation: 0, u_originX: 0.5, u_originY: 0.5,
-      u_offsetX: 0, u_offsetY: 0, u_worldWidth: 0, u_worldHeight: 0,
-    }, undefined, still ? 0 : 0.3, Math.random() * 1e4, 1, 1600 * 900)
-    grain = new ShaderMount(grainEl.value!, GRID_GRAIN, { u_amount: 0.25, u_size: 1 }) // still: no speed
-  } catch { /* no WebGL: the wallpaper colour stands */ }
+  const build = () => {
+    try {
+      // Soft by nature and frosted behind glass: rendered at 1× and capped, which keeps it cheap on phones.
+      mesh = new ShaderMount(wallEl.value!, meshGradientFragmentShader, {
+        u_colors: wallColors(props.accent), u_colorsCount: 5, u_distortion: 1, u_swirl: 1, u_grainMixer: 0.1, u_grainOverlay: 0, // the Grid's grain also jitters the mixing
+        u_fit: ShaderFitOptions.cover, u_scale: 1, u_rotation: 0, u_originX: 0.5, u_originY: 0.5,
+        u_offsetX: 0, u_offsetY: 0, u_worldWidth: 0, u_worldHeight: 0,
+      }, undefined, still ? 0 : 0.3, Math.random() * 1e4, 1, 1600 * 900)
+      grain = new ShaderMount(grainEl.value!, GRID_GRAIN, { u_amount: 0.25, u_size: 1 }) // still: no speed
+    } catch { /* no WebGL: the wallpaper colour stands */ }
+  }
+  build()
+  // A lost context (too many on the page, a phone backgrounding the tab, a GPU reset) left the wallpaper white for
+  // good: rebuild it on fresh canvases instead.
+  let rebuilding = 0
+  const lost = (e: Event) => {
+    // dispose() loses its own context on purpose: only a canvas still in use counts
+    if (rebuilding || (e.target !== mesh?.canvasElement && e.target !== grain?.canvasElement)) return
+    rebuilding = requestAnimationFrame(() => { rebuilding = 0; mesh?.dispose(); grain?.dispose(); build() })
+  }
+  const host = wallEl.value!.parentElement!
+  host.addEventListener('webglcontextlost', lost, true)
   const unkey = watch(() => props.accent, (k) => mesh?.setUniforms({ u_colors: wallColors(k) }))
-  const unwall = () => { unkey(); grain?.dispose() }
+  const unwall = () => { unkey(); host.removeEventListener('webglcontextlost', lost, true); cancelAnimationFrame(rebuilding); grain?.dispose() }
 
   const gc = document.createElement('canvas')
   const gl = gc.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'low-power' })
@@ -199,6 +212,7 @@ onMounted(async () => {
   let t = 7, energy = 0
 
   const render = (_time: number, dt: number) => {
+    if (document.documentElement.classList.contains('ld-shut')) return // under the cover the windows can't be seen
     // Scroll is this site's music: speed spins the ripples up, then they settle.
     energy += (Math.min(Math.abs(lenis?.velocity ?? 0) * 0.12, 4) - energy) * 0.06
     if (!still) t += (dt / 1000) * (0.8 + energy)
