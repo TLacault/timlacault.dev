@@ -78,7 +78,8 @@ onMounted(async () => {
   const state = { open: props.mode === 'hero' && still ? 1 : 0 } // 0 = locked together as the logo, 1 = scattered
   if (props.mode === 'hero' && !still) {
     const start = () => gsap.to(state, { open: 1, duration: 2.2, ease: 'expo.inOut', delay: 0.35 })
-    if (document.documentElement.classList.contains('loading')) addEventListener('tl:ready', start, { once: true })
+    // Under the cover (first load, or a switch into Home): wait for it to hand over.
+    if (document.documentElement.matches('.loading, .ld-shut')) addEventListener('tl:ready', start, { once: true })
     else start()
   }
   // power3, gentler than expo: the themed path has to read

@@ -7,7 +7,7 @@
 //   the cover opens as a shrinking circle while the glow fades to black, removes html.loading and fires `tl:ready`.
 //   Workspace switch (plugins/workspaces.client.ts): the cover irises shut over the workspace window (the bar
 //   stays), in the new workspace's colours, the route changes behind it, and it opens again.
-//   First load into Home: once locked, the mark moves onto the hero's mark (same camera, same clock, so the two draw
+//   Into Home (first load or switch): once locked, the mark moves onto the hero's mark (same camera, same clock, so the two draw
 //   the same picture) before the cover opens; the hero window skips its pop-in (v-reveal.cover), so as the cover
 //   shrinks away the mark it uncovers is the one that then splits apart.
 // html.ld-on shows it, html.ld-shut closes the circle.
@@ -34,6 +34,17 @@ const settle = () => new Promise<void>((r) => {
   requestAnimationFrame(f)
 })
 
+// Into Home: move the locked mark onto the hero's. Both cameras frame the same height, so the hero draws the logo
+// at H × fit where the loader draws it at B. Measured from the mark's own box: the switch cover isn't the screen.
+async function handoff() {
+  const hero = !still && document.querySelector<HTMLElement>('.mark3d[data-mode=hero]')
+  if (!hero) return
+  const r = hero.getBoundingClientRect(), m = markEl.value!.getBoundingClientRect(), b = markEl.value!.offsetWidth
+  const fit = Math.min(Math.max(r.width / r.height, 0.62), 1)
+  onto.value = { translate: `${r.left + r.width / 2 - (m.left + m.width / 2)}px ${r.top + r.height / 2 - (m.top + m.height / 2)}px`, scale: String((r.height * fit) / b) }
+  await wait(800)
+}
+
 // Used by the workspaces plugin: shut before the route changes, open once the new page is in.
 async function shut(to: string) {
   target.value = wsOf(to); run.value++; on.value = true
@@ -45,9 +56,12 @@ async function shut(to: string) {
 async function open() {
   if (!html!.classList.contains('ld-switch')) return
   await wait(760) // the pieces lock (fly-in: 1.3 s from the shut)
+  await handoff()
   html!.classList.remove('ld-shut')
-  await wait(900)
-  if (!html!.classList.contains('ld-shut')) { html!.classList.remove('ld-on', 'ld-switch'); on.value = false }
+  await wait(420)
+  dispatchEvent(new Event('tl:ready')) // the hero's mark starts splitting
+  await wait(480)
+  if (!html!.classList.contains('ld-shut')) { html!.classList.remove('ld-on', 'ld-switch'); on.value = false; onto.value = {} }
 }
 if (import.meta.client) useNuxtApp().provide('cover', { shut, open })
 
@@ -60,14 +74,7 @@ onMounted(async () => {
   await settle()
   run.value++ // the pieces fly in
   await wait(seen ? 1150 : 1350) // and lock
-  const hero = !still && document.querySelector<HTMLElement>('.mark3d[data-mode=hero]')
-  if (hero) {
-    // Both cameras frame the same height, so the hero draws the logo at H × fit where the loader draws it at B.
-    const r = hero.getBoundingClientRect(), m = markEl.value!.getBoundingClientRect(), b = markEl.value!.offsetWidth
-    const fit = Math.min(Math.max(r.width / r.height, 0.62), 1)
-    onto.value = { translate: `${r.left + r.width / 2 - (m.left + m.width / 2)}px ${r.top + r.height / 2 - (m.top + m.height / 2)}px`, scale: String((r.height * fit) / b) }
-    await wait(800)
-  }
+  await handoff()
   html!.classList.add('ld-on')
   html!.classList.remove('ld-shut') // the head script shut it
   await wait(420)

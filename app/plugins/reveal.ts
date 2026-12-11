@@ -1,7 +1,8 @@
 // v-reveal: plays once, the first time the element enters the viewport.
 //   v-reveal="i"       a window opening (Hyprland popin): scale .92 → 1 and fade, staggered i × 80 ms.
 //   v-reveal.rise="i"  text: fade and rise 48px, staggered i × 100 ms.
-//   data-cover         on a window held back by the loader: no pop-in, the cover opening is its entrance.
+//   data-cover         on a window that appears under the loader's cover (first load or switch): no pop-in, the cover
+//                      opening is its entrance (the hero, whose mark the loader hands over).
 // Web Animations API on `transform`, so it never clobbers the element's own CSS transitions. Hidden before that
 // by html.reveal (head script) so nothing flashes; reduced motion just shows it.
 export default defineNuxtPlugin((nuxt) => {
@@ -9,9 +10,10 @@ export default defineNuxtPlugin((nuxt) => {
   const still = import.meta.client && matchMedia('(prefers-reduced-motion: reduce)').matches
   // Held back while the loader is up (html.loading), then played when it hands over (tl:ready).
   const show = (el: HTMLElement) => {
-    if (document.documentElement.classList.contains('loading')) {
-      if (el.dataset.cover !== undefined) el.dataset.shown = '' // under the cover already: shown as it opens
-      else addEventListener('tl:ready', () => show(el), { once: true })
+    const html = document.documentElement
+    if (el.dataset.cover !== undefined && html.matches('.loading, .ld-shut')) { el.dataset.shown = ''; return } // shown as the cover opens
+    if (html.classList.contains('loading')) {
+      addEventListener('tl:ready', () => show(el), { once: true })
       return
     }
     el.dataset.shown = ''
