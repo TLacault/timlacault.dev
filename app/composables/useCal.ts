@@ -27,7 +27,7 @@ export function useCal() {
     }
   })(w, 'https://app.cal.com/embed/embed.js', 'init')
   w.Cal('init', NS, { origin: 'https://cal.com' })
-  w.Cal.ns[NS]('ui', { theme: 'dark', cssVarsPerTheme: { dark: { 'cal-brand': '#94d9ff' } }, hideEventTypeDetails: false, layout: 'month_view' })
+  w.Cal.ns[NS]('ui', { theme: 'dark', cssVarsPerTheme: { dark: { 'cal-brand': workspaces[3]!.key } }, hideEventTypeDetails: false, layout: 'month_view' })
 }
 
 

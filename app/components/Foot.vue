@@ -119,7 +119,7 @@ const top = () => {
 .up { width: 15px; height: 15px; rotate: -90deg; }
 
 @media (max-width: 1023px) {
-  .foot { height: auto; min-height: 0; grid-template-rows: none; }
+  .foot, .foot.bare { height: auto; min-height: 0; grid-template-rows: none; } /* .bare too: its desktop row (≤250px) cut into the 240px tile, eating the gap */
   .f-close { height: 86vh; }
   .f-close-in { align-content: end; padding: 40% 24px 28px; }
   .f-next { grid-column: 1 / -1; height: 240px; }

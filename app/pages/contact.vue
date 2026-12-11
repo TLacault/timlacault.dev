@@ -141,7 +141,7 @@ const again = () => { status.value = 'idle' }
             </div>
             <label class="fld grow" :class="{ bad: errors.message }">
               <span class="chrome lab">{{ t('Message *', 'Message *') }}<span class="count">{{ form.message.length }}</span></span>
-              <textarea v-model="form.message" name="message" :placeholder="t('What you have in mind, and when.', 'Ce que vous avez en tête, et pour quand.')" :aria-invalid="errors.message" data-lenis-prevent @input="errors.message = false" />
+              <textarea v-model="form.message" name="message" :placeholder="t('What you have in mind, and when.', 'Ce que vous avez en tête, et pour quand.')" :aria-invalid="errors.message" @input="errors.message = false" />
             </label>
 
             <p v-if="status === 'error'" class="chrome err" role="alert">{{ t(`It didn’t go through. Write to ${EMAIL}.`, `L’envoi a échoué. Écrivez à ${EMAIL}.`) }}</p>

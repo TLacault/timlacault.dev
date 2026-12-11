@@ -8,7 +8,7 @@ export default defineNuxtPlugin(() => {
   gsap.registerPlugin(ScrollTrigger, SplitText)
   ScrollTrigger.clearScrollMemory('manual') // the router owns scroll position between pages
 
-  const lenis = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : new Lenis({ lerp: 0.09, anchors: true })
+  const lenis = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : new Lenis({ lerp: 0.09, anchors: true, allowNestedScroll: true }) // nested: a box that can scroll (the message, once long) takes the wheel, else the page does
   if (lenis) {
     lenis.on('scroll', ScrollTrigger.update)
     gsap.ticker.add((t) => lenis.raf(t * 1000))

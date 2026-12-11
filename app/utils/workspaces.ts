@@ -19,8 +19,8 @@ export const workspaces: Workspace[] = [
     ramp: ['#2a1316', '#6d1e2e', '#c2394d', '#f0665a', '#ff9b5d', '#ffd17b', '#ffeac6', '#bba8ff'] },
   { n: 3, icon: ICONS.briefcase, path: '/freelance', label: { en: 'Freelance', fr: 'Freelance' }, key: '#c9f26b',
     ramp: ['#16200f', '#2e4c1a', '#4d8a2a', '#8fcf3b', '#d8f26b', '#6fe3d0', '#8cb7ff', '#e7ddff'] },
-  { n: 4, icon: ICONS.send, path: '/contact', label: { en: 'Contact', fr: 'Contact' }, key: '#94d9ff',
-    ramp: ['#0e1926', '#15395c', '#2463a8', '#3e9be0', '#7fd6f5', '#c3f3ff', '#e8c9ff', '#ff9fc9'] },
+  { n: 4, icon: ICONS.send, path: '/contact', label: { en: 'Contact', fr: 'Contact' }, key: '#d9a2ff',
+    ramp: ['#1a0f26', '#42185e', '#7a2aa8', '#b04ee0', '#d98af5', '#f3c6ff', '#ffb3d9', '#9fd4ff'] },
 ]
 
 export const wsOf = (path: string) => workspaces.find((w) => w.path === path) ?? workspaces[0]!
