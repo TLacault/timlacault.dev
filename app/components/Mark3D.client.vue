@@ -42,26 +42,8 @@ onMounted(async () => {
 
   const scene = new THREE.Scene()
   const pmrem = new THREE.PMREMGenerator(renderer)
-  // The environment the black reflects: a dark room with soft panels of the colourway around it.
   let envRT: THREE.WebGLRenderTarget | undefined
-  const environment = (r: string[]) => {
-    const room = new THREE.Scene()
-    room.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(r[0]!).multiplyScalar(0.6), side: THREE.BackSide })))
-    const panel = (c: string, x: number, y: number, z: number, w: number, h: number, k: number) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide }))
-      m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m)
-    }
-    panel(r[5]!, 0, 6, 2, 14, 4, 2.4) // above, like the arcs
-    panel(r[3]!, 1, -6, 2, 14, 4, 2.4) // below
-    panel(r[6]!, -7, 1, 1, 4, 9, 1.8)
-    panel(r[4]!, 7, -1, 0, 4, 9, 2)
-    panel(r[2]!, 0, 0, -8, 10, 6, 1.6) // behind: what the faces turned to the camera reflect
-    panel('#ffffff', 2, 3, 7, 3, 1.2, 1.4) // a white softbox in front, for the glossy highlight
-    envRT?.dispose()
-    envRT = pmrem.fromScene(room, 0.03)
-    scene.environment = envRT.texture
-    room.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); o.material.dispose() } })
-  }
+  const environment = (r: string[]) => { envRT?.dispose(); envRT = logoEnvironment(THREE, pmrem, r); scene.environment = envRT.texture }
   environment(props.ramp)
   const unwatch = watch(() => props.ramp, environment)
   scene.environmentIntensity = props.mode === 'icon' ? 1.8 : 1.3
@@ -70,20 +52,13 @@ onMounted(async () => {
   const camZ = CAM_Z[props.mode]
   camera.position.z = camZ
 
-  const material = new THREE.MeshPhysicalMaterial({
-    color: 0x3a3a42, metalness: 0.6, roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.12, // between matte and mirror: satin black
-  })
+  const material = logoMaterial(THREE)
   const group = new THREE.Group()
   scene.add(group)
-  const pieces = LOGO.map((p, i) => {
-    const shape = new THREE.Shape(p.points.map(([x, y]) => new THREE.Vector2(x, y)))
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.26, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.04, bevelSegments: 5, curveSegments: 1 })
-    geo.computeBoundingBox()
-    const c = geo.boundingBox!.getCenter(new THREE.Vector3())
-    geo.translate(-c.x, -c.y, -c.z)
-    const mesh = new THREE.Mesh(geo, material)
+  const pieces = logoPieces(THREE).map((p, i) => {
+    const mesh = new THREE.Mesh(p.geo, material)
     group.add(mesh)
-    return { name: p.name, mesh, logo: c.clone().setZ(0), phase: i * 1.7, spin: (i % 2 ? 1 : -1) * (0.12 + i * 0.03) }
+    return { name: p.name, mesh, logo: p.logo, phase: i * 1.7, spin: (i % 2 ? 1 : -1) * (0.12 + i * 0.03) }
   })
 
   let viewW = 1, viewH = 1, fit = 1 // fit: smaller pieces in narrow (portrait) windows

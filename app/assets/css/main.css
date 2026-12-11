@@ -108,8 +108,8 @@ html.lang-vt::view-transition-new(tl-main) { animation: lang-in .62s var(--ease-
    as the cover shuts and back up, in the new colourway, as it opens. The bar stays. Global on purpose: a scoped
    `:global(html…) main` drops everything after :global() and hides the whole page. */
 html.ld-switch.ld-shut main { visibility: hidden; transition: visibility 0s .56s; }
-.wall { transition: opacity .9s var(--ease-io); }
-html.ld-switch.ld-shut .wall { opacity: 0; transition-duration: .56s; }
+.wall, .drift { transition: opacity .9s var(--ease-io); }
+html.ld-switch.ld-shut :is(.wall, .drift) { opacity: 0; transition-duration: .56s; }
 
 /* v-reveal (plugins/reveal.ts): hidden until it first enters the viewport. */
 html.reveal [data-reveal]:not([data-shown]) { opacity: 0; }

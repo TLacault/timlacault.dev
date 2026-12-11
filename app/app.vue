@@ -11,6 +11,7 @@ useHead(() => ({
 
 <template>
   <Field :ramp="ws.ramp" :accent="ws.key" />
+  <Drift3D :ws="ws" />
   <main>
     <NuxtPage />
     <Foot />
