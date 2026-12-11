@@ -58,7 +58,7 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
         </div>
       </Win>
 
-      <Win class="index" :order="1">
+      <Win field="pool" class="index" :order="1">
         <nav class="index-in" :aria-label="t('All projects', 'Tous les projets')">
           <p class="chrome lab">{{ t('Index', 'Sommaire') }}</p>
           <ol class="idx">
@@ -97,7 +97,7 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
         </div>
       </Win>
 
-      <Win class="push" :order="4">
+      <Win field="rings" class="push" :order="4">
         <a :href="presence.github?.url ?? 'https://github.com/TLacault'" target="_blank" rel="noopener" class="push-in">
           <svg class="gh" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" :d="SOCIAL.github" /></svg>
           <p class="chrome lab">{{ t('Latest push', 'Dernier push') }}</p>
