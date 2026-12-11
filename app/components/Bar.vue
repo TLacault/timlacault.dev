@@ -79,7 +79,7 @@ const index = computed(() => current.value - 1)
   .bar {
     top: auto; right: var(--gap-out); width: auto; height: var(--bar);
     flex-direction: row; padding: 0 10px 0 18px; border-radius: 999px;
-    background: rgb(18 18 21 / .6);
+    background: rgb(12 12 14 / .72);
   }
   .ws { flex-direction: row; gap: 4px; }
   .chip, .hl { width: 46px; border-radius: 999px; }

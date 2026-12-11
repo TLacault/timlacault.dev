@@ -1,22 +1,38 @@
 <script setup lang="ts">
 import gsap from 'gsap'
 import type Lenis from 'lenis'
+import { ShaderFitOptions, ShaderMount, getShaderColorFromString, meshGradientFragmentShader } from '@paper-design/shaders'
 
 // One hidden WebGL2 context renders every field. Each field window owns a 2D canvas (inside the window, so
 // its corners, scroll and slide are the window's own); every frame the field of the window's kind is drawn
-// at the window's size and copied into it. The wallpaper, a dim field glowing through the gaps, is this
-// component's own fixed canvas and stays put while workspaces slide, as in Hyprland.
+// at the window's size and copied into it.
+// The wallpaper, behind everything, is Vitre's and the Grid's background: paper-design's mesh gradient in the
+// workspace's colourway, tuned the same way (saturation × .85, lightness × .4), dimmed. The frosted glass
+// windows take their tint from it.
 // Drawn at SCALE × CSS px and scaled up: the bands are soft anyway. Scroll speed drives the ripples.
 // No grain (Tim, 2026-12-10: clean and new), only an invisible static dither against banding.
 const props = defineProps<{ ramp: string[] }>()
-const canvas = useTemplateRef<HTMLCanvasElement>('cv')
 const SCALE = 0.75
-const WALL = 4 // kind index of the wallpaper
+const wallEl = useTemplateRef<HTMLDivElement>('wall')
+
+/** Saturation and lightness scaled in HSL (Vitre's `tune`, the Grid's ShaderFloor tuning). */
+function tune(hex: string, sat: number, light: number) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min
+  let h = 0, sa = d ? d / (1 - Math.abs(2 * l - 1)) : 0
+  if (d) h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  sa = Math.min(1, sa * sat)
+  const L = Math.min(1, l * light), c = (1 - Math.abs(2 * L - 1)) * sa, x = c * (1 - Math.abs((h % 2) - 1)), m = L - c / 2
+  const [R, G, B] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(h) % 6]!
+  return `#${[R, G, B].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('')}`
+}
+// Five spots from the ramp, dark to light, like Vitre's palettes.
+const wallColors = (ramp: string[]) => [0, 2, 3, 4, 6].map((i) => getShaderColorFromString(tune(ramp[i]!, 0.85, 0.4)))
 
 const FRAG = `#version 300 es
 precision highp float;
 uniform vec2 uRes;
-uniform float uT, uKind, uGain, uShift;
+uniform float uT, uKind, uGain;
 uniform vec3 uRamp[8];
 out vec4 o;
 
@@ -86,27 +102,11 @@ vec3 field(float k, vec2 q, float a, float t) {
   return bands(ang * 11. + sin(r * 3.2 - t * .45) * .5 - t * .09, smoothstep(1.9, .35, r) * smoothstep(.05, .45, r), 0.);
 }
 
-// The wallpaper: the whole screen. Five big soft glows of the colourway wander slowly (an aurora the frosted
-// glass windows pick their tint from), with the blobs' contour bands faint on top.
-vec3 wallpaper(vec2 q, float a, float t) {
-  vec3 c = vec3(.028, .028, .034);
-  for (int i = 0; i < 5; i++) {
-    float fi = float(i);
-    vec2 m = vec2(a * .48 * sin(t * (.05 + fi * .013) + fi * 1.7), .46 * cos(t * (.04 + fi * .011) + fi * 2.3));
-    float d = length((q - m) * vec2(.8, 1.));
-    c += ramp(.3 + fi * .1) * smoothstep(.85, 0., d) * .32;
-  }
-  return c + field(2., q * .7, a, t) * .22;
-}
-
 void main() {
   vec2 px = gl_FragCoord.xy;
   vec2 q = (px - uRes * .5) / uRes.y; // centred, in units of the height
   float a = uRes.x / uRes.y;
-  vec3 col = abs(uKind - 4.) < .5
-    // the wallpaper drifts at a fraction of the scroll
-    ? wallpaper(q - vec2(0., uShift), a, uT * .4)
-    : vec3(.086, .086, .094) + field(uKind, q, a, uT) * uGain;
+  vec3 col = vec3(.086, .086, .094) + field(uKind, q, a, uT) * uGain;
   col += (hash(floor(px)) - .5) / 255.; // static dither against banding, not visible as grain
   o = vec4(col, 1.);
 }`
@@ -120,13 +120,24 @@ const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) 
 let stop = () => {}
 onBeforeUnmount(() => stop())
 onMounted(async () => {
-  await nextTick() // .client components render after mount (Nuxt docs): the canvas exists from here
-  const c = canvas.value
-  if (!c) return
+  await nextTick() // .client components render after mount (Nuxt docs): the wallpaper's host exists from here
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let mesh: ShaderMount | undefined
+  try {
+    const colors = wallColors(props.ramp)
+    // Soft by nature and frosted behind glass: rendered at 1× and capped, which keeps it cheap on phones.
+    mesh = new ShaderMount(wallEl.value!, meshGradientFragmentShader, {
+      u_colors: colors, u_colorsCount: colors.length, u_distortion: 1, u_swirl: 1, u_grainMixer: 0, u_grainOverlay: 0,
+      u_fit: ShaderFitOptions.cover, u_scale: 1, u_rotation: 0, u_originX: 0.5, u_originY: 0.5,
+      u_offsetX: 0, u_offsetY: 0, u_worldWidth: 0, u_worldHeight: 0,
+    }, undefined, still ? 0 : 0.3, Math.random() * 1e4, 1, 1600 * 900)
+  } catch { /* no WebGL: the wallpaper colour stands */ }
+  const unwall = watch(() => props.ramp, (r) => { const colors = wallColors(r); mesh?.setUniforms({ u_colors: colors, u_colorsCount: colors.length }) })
+
   const gc = document.createElement('canvas')
   const gl = gc.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'low-power' })
-  const wall = c.getContext('2d')
-  if (!gl || !wall) return // no WebGL: the wallpaper colour and window surfaces still stand
+  stop = () => { unwall(); mesh?.dispose() }
+  if (!gl) return // no WebGL: the window surfaces still stand
   const sh = (type: number, src: string) => {
     const s = gl.createShader(type)!
     gl.shaderSource(s, src); gl.compileShader(s)
@@ -138,7 +149,7 @@ onMounted(async () => {
   gl.linkProgram(prog); gl.useProgram(prog)
   gl.bindVertexArray(gl.createVertexArray())
   const u = (n: string) => gl.getUniformLocation(prog, n)
-  const U = { res: u('uRes'), t: u('uT'), ramp: u('uRamp'), kind: u('uKind'), gain: u('uGain'), shift: u('uShift') }
+  const U = { res: u('uRes'), t: u('uT'), ramp: u('uRamp'), kind: u('uKind'), gain: u('uGain') }
 
   const setRamp = (r: string[]) => gl.uniform3fv(U.ramp, r.flatMap(hex))
   setRamp(props.ramp)
@@ -158,7 +169,6 @@ onMounted(async () => {
     return [w, h] as const
   }
 
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   const lenis = nuxt.$lenis as Lenis | null
   const gains = new WeakMap<HTMLElement, number>()
   let t = 7, energy = 0
@@ -168,8 +178,6 @@ onMounted(async () => {
     energy += (Math.min(Math.abs(lenis?.velocity ?? 0) * 0.12, 4) - energy) * 0.06
     if (!still) t += (dt / 1000) * (0.8 + energy)
     gl.uniform1f(U.t, t)
-    gl.uniform1f(U.shift, (scrollY * 0.15) / innerHeight) // parallax: the wallpaper moves at 15% of the page
-    paint(wall, ...fit(c, innerWidth, innerHeight), WALL, 1)
     for (const f of fieldWindows) {
       const b = f.el.getBoundingClientRect()
       if (b.bottom < 0 || b.top > innerHeight || b.width === 0) continue
@@ -183,14 +191,15 @@ onMounted(async () => {
     }
   }
   gsap.ticker.add(render)
-  stop = () => { gsap.ticker.remove(render); unwatch() }
+  stop = () => { gsap.ticker.remove(render); unwatch(); unwall(); mesh?.dispose() }
 })
 </script>
 
 <template>
-  <canvas ref="cv" class="field" aria-hidden="true" />
+  <div ref="wall" class="wall" aria-hidden="true" />
 </template>
 
 <style scoped>
-.field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.wall { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.wall::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / .3); } /* Vitre's dim */
 </style>
