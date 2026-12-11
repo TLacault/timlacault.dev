@@ -36,7 +36,7 @@ iframe, .facade { display: block; width: 100%; height: 100%; border: 0; }
   position: absolute; left: 50%; top: 50%; translate: -50% -50%;
   width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center;
   background: color-mix(in oklab, var(--ink) 45%, transparent); border: 1px solid color-mix(in oklab, var(--fg) 30%, transparent);
-  -webkit-backdrop-filter: blur(12px) saturate(150%); backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
   transition: scale .4s var(--ease-out), background .3s;
 }
 .facade:hover .play { scale: 1.08; background: var(--accent); }

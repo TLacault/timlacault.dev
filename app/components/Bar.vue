@@ -34,7 +34,7 @@ const index = computed(() => current.value - 1)
 .bar {
   position: fixed; z-index: 40; left: var(--gap-out); top: var(--gap-out); bottom: var(--gap-out); width: var(--bar);
   display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 0;
-  background: var(--glass); backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost); box-shadow: var(--glass-edge);
+  background: var(--glass); backdrop-filter: var(--frost); box-shadow: var(--glass-edge);
   border-radius: var(--radius); outline: 1px solid var(--hair); outline-offset: -1px;
 }
 .mark { position: relative; display: block; width: 40px; height: 40px; }
@@ -63,7 +63,7 @@ const index = computed(() => current.value - 1)
 .tip {
   position: absolute; left: calc(100% + 14px); top: 50%; translate: -4px -50%;
   display: inline-flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; border-radius: 10px;
-  background: var(--glass); backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost); color: var(--fg); outline: 1px solid var(--hair); outline-offset: -1px;
+  background: var(--glass); backdrop-filter: var(--frost); color: var(--fg); outline: 1px solid var(--hair); outline-offset: -1px;
   font: 600 13px/1 var(--sans); white-space: nowrap; pointer-events: none; opacity: 0;
   transition: opacity .18s, translate .25s var(--ease-out);
 }

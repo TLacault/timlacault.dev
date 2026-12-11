@@ -82,7 +82,7 @@ defineExpose({ open })
 .lb {
   position: fixed; inset: 0; z-index: 90; display: grid; place-items: center;
   background: color-mix(in oklab, var(--ink) 78%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
 }
 .lb-img {
   max-width: 92vw; max-height: 86vh; width: auto; height: auto; border-radius: 10px;
@@ -96,7 +96,7 @@ defineExpose({ open })
 .nav:hover, .close:hover { border-color: var(--accent); }
 .prev { left: 20px; } .next { right: 20px; }
 /* The scrim is glass: fade its tint and blur, never its opacity (Chrome would drop the blur mid-fade). */
-.lb-enter-active, .lb-leave-active { transition: background-color .4s var(--ease-out), backdrop-filter .4s var(--ease-out), -webkit-backdrop-filter .4s var(--ease-out); }
-.lb-enter-from, .lb-leave-to { background-color: transparent; -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
+.lb-enter-active, .lb-leave-active { transition: background-color .4s var(--ease-out), backdrop-filter .4s var(--ease-out); }
+.lb-enter-from, .lb-leave-to { background-color: transparent; backdrop-filter: blur(0); }
 @media (max-width: 767px) { .nav { top: auto; bottom: 24px; translate: 0; } }
 </style>

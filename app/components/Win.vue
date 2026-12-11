@@ -71,7 +71,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
   outline: 1px solid var(--hair); outline-offset: -1px;
 }
 /* Plain windows are frosted glass over the wallpaper; field windows paint their own canvas over it. */
-.win:not(.field) { background: var(--glass); backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost); box-shadow: var(--glass-edge); }
+.win:not(.field) { background: var(--glass); backdrop-filter: var(--frost); box-shadow: var(--glass-edge); }
 .fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 /* Active window: Hyprland's gradient border, turning like its borderangle loop. */
 .win::after {

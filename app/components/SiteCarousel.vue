@@ -246,7 +246,7 @@ const current = computed(() => props.sites[active.value]!)
 .cursor {
   position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none;
   display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%;
-  background: rgb(22 22 24 / .55); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  background: rgb(22 22 24 / .55); backdrop-filter: blur(14px) saturate(1.4);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16), 0 12px 40px rgb(0 0 0 / .35);
   color: var(--fg); font: 700 13px/1 var(--sans); letter-spacing: .01em;
   transition: scale .35s var(--ease-out), background-color .3s, color .3s; /* scale composes with GSAP's show/hide transform */
