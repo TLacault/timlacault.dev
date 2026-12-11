@@ -16,6 +16,7 @@ import gsap from 'gsap'
 // reduced motion gets the final state, still.
 const props = withDefaults(defineProps<{ ramp: string[], mode: 'hero' | 'footer' | 'icon' | 'loader', run?: number, active?: boolean }>(), { run: 0, active: true })
 const host = useTemplateRef<HTMLDivElement>('host')
+// The host carries its mode as data-mode, not a class: a parent's scoped .loader or .hero would style it.
 const emit = defineEmits<{ ready: [] }>()
 
 // Scattered positions: x, y as a share of the visible width and height, z in world units.
@@ -151,7 +152,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div ref="host" class="mark3d" :class="mode" aria-hidden="true" />
+  <div ref="host" class="mark3d" :data-mode="mode" aria-hidden="true" />
 </template>
 
 <style scoped>

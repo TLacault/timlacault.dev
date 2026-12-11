@@ -60,7 +60,7 @@ onMounted(async () => {
   await settle()
   run.value++ // the pieces fly in
   await wait(seen ? 800 : 1200) // and lock
-  const hero = !still && document.querySelector<HTMLElement>('.mark3d.hero')
+  const hero = !still && document.querySelector<HTMLElement>('.mark3d[data-mode=hero]')
   if (hero) {
     // Both cameras frame the same height, so the hero draws the logo at H × fit where the loader draws it at B.
     const r = hero.getBoundingClientRect(), m = markEl.value!.getBoundingClientRect(), b = markEl.value!.offsetWidth
