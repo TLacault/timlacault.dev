@@ -246,7 +246,7 @@ useGsap(root, (mm) => {
   font-weight: 700; font-size: 14px; line-height: 1.15; white-space: nowrap; transition: background-color .25s, color .25s;
 }
 .trade svg { width: 22px; height: 22px; color: var(--key); transition: rotate .4s var(--ease-out); }
-.trade:hover { background: #26262b; color: var(--key); }
+.trade:hover { background: var(--raised-2); color: var(--key); }
 .trade:hover svg { rotate: -8deg; }
 .trade b { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--key); color: #111; font-size: 11px; }
 @media (prefers-reduced-motion: reduce) { .belt { animation: none; } .row { overflow-x: auto; scrollbar-width: none; } }

@@ -208,7 +208,7 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
 /* Rows share the window's height, so the tiles never push past its bottom padding. */
 .marks { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 1fr; gap: 8px; }
 .marks li { position: relative; display: grid; place-items: center; min-height: 0; border-radius: 12px; background: var(--raised); color: var(--fg-2); transition: color .25s, background-color .25s, scale .3s var(--ease-out); }
-.marks li:hover { color: var(--key); background: #26262b; scale: 1.06; }
+.marks li:hover { color: var(--key); background: var(--raised-2); scale: 1.06; }
 .marks svg { width: 42%; height: 42%; max-width: 40px; }
 .marks span { position: absolute; bottom: calc(100% + 6px); left: 50%; translate: -50% 4px; padding: 5px 9px; border-radius: 8px; background: var(--fg); color: #111; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s, translate .25s var(--ease-out); }
 .marks li:hover span { opacity: 1; translate: -50% 0; }

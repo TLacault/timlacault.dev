@@ -86,12 +86,26 @@ vec3 field(float k, vec2 q, float a, float t) {
   return bands(ang * 11. + sin(r * 3.2 - t * .45) * .5 - t * .09, smoothstep(1.9, .35, r) * smoothstep(.05, .45, r), 0.);
 }
 
+// The wallpaper: the whole screen. Five big soft glows of the colourway wander slowly (an aurora the frosted
+// glass windows pick their tint from), with the blobs' contour bands faint on top.
+vec3 wallpaper(vec2 q, float a, float t) {
+  vec3 c = vec3(.028, .028, .034);
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    vec2 m = vec2(a * .48 * sin(t * (.05 + fi * .013) + fi * 1.7), .46 * cos(t * (.04 + fi * .011) + fi * 2.3));
+    float d = length((q - m) * vec2(.8, 1.));
+    c += ramp(.3 + fi * .1) * smoothstep(.85, 0., d) * .32;
+  }
+  return c + field(2., q * .7, a, t) * .22;
+}
+
 void main() {
   vec2 px = gl_FragCoord.xy;
   vec2 q = (px - uRes * .5) / uRes.y; // centred, in units of the height
   float a = uRes.x / uRes.y;
   vec3 col = abs(uKind - 4.) < .5
-    ? vec3(.047, .047, .055) + field(2., (q - vec2(0., uShift)) * .7, a, uT * .4) * .2 // wallpaper: slow blobs, kept dim, drifting at a fraction of the scroll
+    // the wallpaper drifts at a fraction of the scroll
+    ? wallpaper(q - vec2(0., uShift), a, uT * .4)
     : vec3(.086, .086, .094) + field(uKind, q, a, uT) * uGain;
   col += (hash(floor(px)) - .5) / 255.; // static dither against banding, not visible as grain
   o = vec4(col, 1.);

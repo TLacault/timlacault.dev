@@ -3,7 +3,12 @@
 :root {
   --wall: #0c0c0e;
   --surface: #161618;
-  --raised: #1e1e21;
+  --raised: rgb(255 255 255 / .06); /* translucent: it sits on glass */
+  --raised-2: rgb(255 255 255 / .1); /* hover */
+  /* Frosted dark glass: windows, the bar and pills blur the wallpaper behind them. */
+  --glass: rgb(18 18 21 / .4);
+  --frost: blur(28px) saturate(1.6);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / .07);
   --hair: rgb(255 255 255 / .08);
   --fg: #f2f0ec;
   --fg-2: rgb(242 240 236 / .62);
