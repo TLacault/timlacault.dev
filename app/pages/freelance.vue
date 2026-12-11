@@ -19,6 +19,27 @@ const trades = computed(() => {
   for (const c of clients) { const k = c.trade.en; m.set(k, { label: c.trade, n: (m.get(k)?.n ?? 0) + 1 }) }
   return [...m.values()].sort((a, b) => b.n - a.n)
 })
+// The trades as three endless rows of cards, alternating direction. Each row is drawn twice so the loop is seamless.
+const tradeRows = computed(() => [0, 1, 2].map((r) => trades.value.filter((_, i) => i % 3 === r)))
+// Trade icons, keyed by the English label (Lucide shapes, ISC licence). Unknown trades get the shop.
+const TRADE: Record<string, string[]> = {
+  'Hair salon': ['M3 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0', 'M8.12 8.12 12 12', 'M20 4 8.12 15.88', 'M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0', 'M14.8 14.8 20 20'],
+  'Barber': ['M5.42 9.42 8 12', 'M2 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', 'm14 6-8.58 8.58', 'M2 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', 'M10.8 14.8 14 18', 'M16 12h-2', 'M22 12h-2'],
+  'Restaurant': ['M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2', 'M7 2v20', 'M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7'],
+  'Bakery': ['M10.2 18H4.774a1.5 1.5 0 0 1-1.352-.97 11 11 0 0 1 .132-6.487', 'M18 10.2V4.774a1.5 1.5 0 0 0-.97-1.352 11 11 0 0 0-6.486.132', 'M18 5a4 3 0 0 1 4 3 2 2 0 0 1-2 2 10 10 0 0 0-5.139 1.42', 'M5 18a3 4 0 0 0 3 4 2 2 0 0 0 2-2 10 10 0 0 1 1.42-5.14', 'M8.709 2.554a10 10 0 0 0-6.155 6.155 1.5 1.5 0 0 0 .676 1.626l9.807 5.42a2 2 0 0 0 2.718-2.718l-5.42-9.807a1.5 1.5 0 0 0-1.626-.676'],
+  'Beauty institute': ['M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z', 'M20 2v4', 'M22 4h-4', 'M2 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0'],
+  'Indoor cycling': ['M15 17.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0', 'M2 17.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0', 'M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0', 'M12 17.5V14l-3-3 4-3 2 3h2'],
+  'Brasserie': ['M17 11h1a3 3 0 0 1 0 6h-1', 'M9 12v6', 'M13 12v6', 'M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z', 'M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8'],
+  'Boxing club': ['M12.035 17.012a3 3 0 0 0-3-3l-.311-.002a.72.72 0 0 1-.505-1.229l1.195-1.195A2 2 0 0 1 10.828 11H12a2 2 0 0 0 0-4H9.243a3 3 0 0 0-2.122.879l-2.707 2.707A4.83 4.83 0 0 0 3 14a8 8 0 0 0 8 8h2a8 8 0 0 0 8-8V7a2 2 0 1 0-4 0v2a2 2 0 1 0 4 0', 'M13.888 9.662A2 2 0 0 0 17 8V5A2 2 0 1 0 13 5', 'M9 5A2 2 0 1 0 5 5V10', 'M9 7V4A2 2 0 1 1 13 4V7.268'],
+  'Board-game café': ['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z', 'M16 8h.01', 'M8 8h.01', 'M8 16h.01', 'M16 16h.01', 'M12 12h.01'],
+  'Nail salon': ['m14.622 17.897-10.68-2.913', 'M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z', 'M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15'],
+  'Plumbing and heating': ['M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4'],
+  'Grill': ['M16.4 13.7A6.5 6.5 0 1 0 6.28 6.6c-1.1 3.13-.78 3.9-3.18 6.08A3 3 0 0 0 5 18c4 0 8.4-1.8 11.4-4.3', 'm18.5 6 2.19 4.5a6.48 6.48 0 0 1-2.29 7.2C15.4 20.2 11 22 7 22a3 3 0 0 1-2.68-1.66L2.4 16.5', 'M10 8.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0'],
+  'Gym': ['M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z', 'm2.5 21.5 1.4-1.4', 'm20.1 3.9 1.4-1.4', 'M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z', 'm9.6 14.4 4.8-4.8'],
+  'Plumber': ['M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z'],
+  'Snack bar': ['m2.37 11.223 8.372-6.777a2 2 0 0 1 2.516 0l8.371 6.777', 'M21 15a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-5.25', 'M3 15a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h9', 'm6.67 15 6.13 4.6a2 2 0 0 0 2.8-.4l3.15-4.2', 'M3 11h18a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-18a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z'],
+  shop: ['M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5', 'M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244', 'M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05'],
+}
 
 const ICON = {
   hand: 'M8 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5V4a1.5 1.5 0 0 1 3 0v6m0-4.5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-6.5 6.5h-1.2a6 6 0 0 1-4.6-2.2L4.4 15.4a1.6 1.6 0 0 1 2.3-2.2L8 14.5',
@@ -94,9 +115,17 @@ useGsap(root, (mm) => {
       <Win class="trades" :order="2">
         <div class="trades-in">
           <p class="chrome lab">{{ t('For', 'Pour') }}</p>
-          <ul class="chips">
-            <li v-for="tr in trades" :key="tr.label.en">{{ L(tr.label) }}<b v-if="tr.n > 1">{{ tr.n }}</b></li>
-          </ul>
+          <div class="rows">
+            <div v-for="(row, r) in tradeRows" :key="r" class="row" :class="{ rev: r % 2 }" :style="{ '--dur': `${row.length * 7}s` }">
+              <ul v-for="copy in 2" :key="copy" class="belt" :aria-hidden="copy === 2 || undefined">
+                <li v-for="tr in row" :key="tr.label.en" class="trade">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in TRADE[tr.label.en] ?? TRADE.shop" :key="d" :d="d" /></svg>
+                  <span>{{ L(tr.label) }}</span>
+                  <b v-if="tr.n > 1">{{ tr.n }}</b>
+                </li>
+              </ul>
+            </div>
+          </div>
         </div>
       </Win>
 
@@ -203,11 +232,24 @@ useGsap(root, (mm) => {
 .down { width: 18px; height: 18px; rotate: 90deg; transition: translate .35s var(--ease-out); }
 .live-in:hover .down { translate: 0 3px; }
 
-.trades-in { height: 100%; display: flex; flex-direction: column; gap: 14px; padding: clamp(20px, 2vw, 28px); }
-.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-content: start; overflow: hidden; }
-.chips li { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--raised); font-weight: 600; font-size: 13.5px; transition: background-color .25s, color .25s; }
-.chips li:hover { background: #26262b; color: var(--key); }
-.chips b { display: grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: var(--key); color: #111; font-size: 11px; }
+.trades-in { height: 100%; display: flex; flex-direction: column; gap: 14px; padding: 0 0 clamp(20px, 2vw, 28px); } /* rows run edge to edge */
+.trades-in .lab { padding: clamp(20px, 2vw, 28px) clamp(20px, 2vw, 28px) 0; }
+.rows { flex: 1; min-height: 0; display: grid; grid-auto-rows: 1fr; gap: 8px; mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.row { display: flex; gap: 8px; min-height: 0; }
+.belt { flex: none; display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; animation: belt var(--dur) linear infinite; }
+.row.rev .belt { animation-direction: reverse; }
+@media (hover: hover) { .rows:hover .belt { animation-play-state: paused; } }
+@keyframes belt { to { translate: calc(-100% - 8px) 0; } }
+.trade {
+  position: relative; flex: none; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  min-width: 128px; height: 100%; min-height: 84px; padding: 14px; border-radius: 12px; background: var(--raised);
+  font-weight: 700; font-size: 14px; line-height: 1.15; white-space: nowrap; transition: background-color .25s, color .25s;
+}
+.trade svg { width: 22px; height: 22px; color: var(--key); transition: rotate .4s var(--ease-out); }
+.trade:hover { background: #26262b; color: var(--key); }
+.trade:hover svg { rotate: -8deg; }
+.trade b { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--key); color: #111; font-size: 11px; }
+@media (prefers-reduced-motion: reduce) { .belt { animation: none; } .row { overflow-x: auto; scrollbar-width: none; } }
 
 .demo-in { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; justify-content: space-between; align-items: start; gap: 10px; padding: clamp(20px, 2.4vw, 32px); color: var(--fg); text-decoration: none; }
 .demo-t { font-weight: 800; font-size: clamp(22px, 2.2vw, 34px); letter-spacing: -.03em; line-height: 1.1; max-width: 22ch; }

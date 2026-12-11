@@ -14,6 +14,17 @@ const FIELDS = ['pebbles', 'pool', 'rings'] as const
 const SIDE_FIELDS = ['rings', 'pool', 'pebbles', 'blobs'] as const // shapes kept to the right and top, clear of the text
 const all = [...projects.map((p) => ({ slug: p.slug, title: p.title, kind: p.kind })), ...side.map((s) => ({ slug: s.slug, title: s.title, kind: s.kind }))]
 const stack = ['Nuxt', 'Vue', 'TypeScript', 'Node', 'PostgreSQL', 'Supabase', 'Docker', 'GSAP', 'three.js', 'React', 'Svelte', 'C++']
+// How Claude sits in Tim's work. Icons: Lucide (ISC).
+const ai: { i: string[], t: string, d: { en: string, fr: string } }[] = [
+  { t: 'Skills', d: { en: 'Audit, build, review, ship', fr: 'Audit, build, revue, mise en ligne' },
+    i: ['M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z', 'M20 2v4', 'M22 4h-4', 'M2 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0'] },
+  { t: 'RAG', d: { en: 'Over my notes and my code', fr: 'Sur mes notes et mon code' },
+    i: ['M3 5a9 3 0 1 0 18 0a9 3 0 1 0 -18 0', 'M3 5V19A9 3 0 0 0 21 19V5', 'M3 12A9 3 0 0 0 21 12'] },
+  { t: 'Second brain', d: { en: 'My Obsidian vault, kept by Claude', fr: 'Mon vault Obsidian, tenu par Claude' },
+    i: ['M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z', 'M9 13a4.5 4.5 0 0 0 3-4', 'M6.003 5.125A3 3 0 0 0 6.401 6.5', 'M3.477 10.896a4 4 0 0 1 .585-.396', 'M6 18a4 4 0 0 1-1.967-.516', 'M12 13h4', 'M12 18h6a2 2 0 0 1 2 2v1', 'M12 8h8', 'M16 8V5a2 2 0 0 1 2-2', 'M15.5 13a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0', 'M17.5 3a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0', 'M19.5 21a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0', 'M19.5 8a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0'] },
+  { t: 'Jarvis', d: { en: 'My desktop assistant', fr: 'Mon assistant de bureau' },
+    i: ['M12 8V4H8', 'M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z', 'M2 14h2', 'M20 14h2', 'M15 13v2', 'M9 13v2'] },
+]
 const pad = (i: number) => String(i + 1).padStart(2, '0')
 const sectionOf = (p: (typeof projects)[number], en: string) => p.sections.find((s) => s.title.en === en)
 
@@ -62,7 +73,19 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
         </nav>
       </Win>
 
-      <Win class="tools" :order="2">
+      <Win class="ai" :order="2">
+        <div class="ai-in">
+          <p class="chrome lab">{{ t('How I work with AI', 'Comment je travaille avec l’IA') }}</p>
+          <ul class="ai-list">
+            <li v-for="a in ai" :key="a.t">
+              <span class="ai-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in a.i" :key="d" :d="d" /></svg></span>
+              <span class="ai-t">{{ a.t }}<small class="chrome">{{ L(a.d) }}</small></span>
+            </li>
+          </ul>
+        </div>
+      </Win>
+
+      <Win class="tools" :order="3">
         <div class="tools-in">
           <p class="chrome lab">{{ t('What I reach for', 'Ce que j’utilise') }}</p>
           <ul class="marks">
@@ -74,7 +97,7 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
         </div>
       </Win>
 
-      <Win class="push" :order="3">
+      <Win class="push" :order="4">
         <a :href="presence.github?.url ?? 'https://github.com/TLacault'" target="_blank" rel="noopener" class="push-in">
           <svg class="gh" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" :d="SOCIAL.github" /></svg>
           <p class="chrome lab">{{ t('Latest push', 'Dernier push') }}</p>
@@ -159,7 +182,8 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
   gap: var(--gap); height: calc(100dvh - var(--gap-out) * 2); min-height: 680px;
 }
 .hello { grid-column: 1 / 9; grid-row: 1 / 5; }
-.index { grid-column: 9 / 13; grid-row: 1 / 7; }
+.index { grid-column: 9 / 13; grid-row: 1 / 5; }
+.ai { grid-column: 9 / 13; grid-row: 5 / 7; }
 .tools { grid-column: 1 / 6; grid-row: 5 / 7; }
 .push { grid-column: 6 / 9; grid-row: 5 / 7; }
 .hello-in { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: start; gap: 18px; padding: clamp(24px, 3vw, 44px); }
@@ -180,14 +204,23 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
 .go { width: 18px; height: 18px; color: var(--fg-2); opacity: 0; translate: -6px 0; transition: opacity .25s, translate .35s var(--ease-out), color .25s; }
 .idx a:hover .go { opacity: 1; translate: 0 0; color: var(--key); }
 
-.tools-in { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: clamp(18px, 1.8vw, 26px); }
-.marks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
-.marks li { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 12px; background: var(--raised); color: var(--fg-2); transition: color .25s, background-color .25s, scale .3s var(--ease-out); }
+.tools-in { height: 100%; display: flex; flex-direction: column; gap: 14px; padding: clamp(18px, 1.8vw, 26px); }
+/* Rows share the window's height, so the tiles never push past its bottom padding. */
+.marks { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 1fr; gap: 8px; }
+.marks li { position: relative; display: grid; place-items: center; min-height: 0; border-radius: 12px; background: var(--raised); color: var(--fg-2); transition: color .25s, background-color .25s, scale .3s var(--ease-out); }
 .marks li:hover { color: var(--key); background: #26262b; scale: 1.06; }
-.marks svg { width: 42%; height: 42%; }
+.marks svg { width: 42%; height: 42%; max-width: 40px; }
 .marks span { position: absolute; bottom: calc(100% + 6px); left: 50%; translate: -50% 4px; padding: 5px 9px; border-radius: 8px; background: var(--fg); color: #111; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s, translate .25s var(--ease-out); }
 .marks li:hover span { opacity: 1; translate: -50% 0; }
 
+.ai-in { height: 100%; display: flex; flex-direction: column; gap: 12px; padding: clamp(18px, 1.8vw, 26px); }
+.ai-list { list-style: none; margin: 0; padding: 0; display: grid; flex: 1; align-content: space-between; gap: 8px; }
+.ai-list li { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 12px; }
+.ai-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--raised); color: var(--key); transition: background-color .25s, color .25s, rotate .4s var(--ease-out); }
+.ai-list li:hover .ai-ico { background: var(--key); color: #111; rotate: -6deg; }
+.ai-ico svg { width: 18px; height: 18px; }
+.ai-t { display: grid; gap: 1px; font-weight: 700; font-size: 15px; letter-spacing: -.01em; line-height: 1.2; }
+.ai-t small { color: var(--fg-2); font-weight: 500; }
 .push-in { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: clamp(18px, 1.8vw, 26px); color: var(--fg); text-decoration: none; }
 .gh { position: absolute; top: clamp(18px, 1.8vw, 26px); left: clamp(18px, 1.8vw, 26px); width: 22px; height: 22px; }
 .out { position: absolute; top: clamp(18px, 1.8vw, 26px); right: clamp(18px, 1.8vw, 26px); width: 18px; height: 18px; color: var(--fg-2); transition: translate .35s var(--ease-out), color .25s; }
@@ -234,6 +267,8 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
   .screen { height: auto; min-height: 0; grid-template-rows: none; }
   .hello { grid-column: 1 / -1; grid-row: auto; height: 64vh; }
   .index { grid-column: 1 / -1; grid-row: auto; }
+  .ai { grid-column: 1 / -1; grid-row: auto; }
+  .marks li { aspect-ratio: 1; }
   .tools { grid-column: 1 / 8; grid-row: auto; }
   .push { grid-column: 8 / -1; grid-row: auto; min-height: 200px; }
   .wide, .card, .flip .wide, .flip .card, .text { grid-column: 1 / -1; grid-row: auto; }

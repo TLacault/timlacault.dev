@@ -255,6 +255,8 @@ const current = computed(() => props.sites[active.value]!)
 .cursor.visit .c-visit { opacity: 1; translate: 0 0; }
 .cursor.pressed { scale: .75; }
 .cursor.pressed .c-drag { gap: 14px; }
+/* Touch screens keep their own pointer: no bubble. */
+@media not ((hover: hover) and (pointer: fine)) { .cursor { display: none; } }
 
 @media (max-width: 767px) {
   .stage { height: calc(84vw * 9 / 16); }

@@ -33,7 +33,7 @@
 @keyframes border-turn { to { --angle: 360deg; } }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--wall); color: var(--fg); scrollbar-width: none; } /* no scrollbar: the hero's cue invites the scroll */
+html { background: var(--wall); color: var(--fg); scrollbar-width: none; -webkit-tap-highlight-color: transparent; } /* no scrollbar: the hero's cue invites the scroll */
 html::-webkit-scrollbar { display: none; }
 body {
   margin: 0;
