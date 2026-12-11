@@ -10,7 +10,7 @@ useHead(() => ({
 </script>
 
 <template>
-  <Field :ramp="ws.ramp" />
+  <Field :ramp="ws.ramp" :accent="ws.key" />
   <main>
     <NuxtPage />
     <Foot />

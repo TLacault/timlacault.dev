@@ -11,7 +11,7 @@ import { ShaderFitOptions, ShaderMount, getShaderColorFromString, meshGradientFr
 // the Grid's grain (25 %, 1×) on top. The frosted glass windows take their tint from it.
 // Drawn at SCALE × CSS px and scaled up: the bands are soft anyway. Scroll speed drives the ripples.
 // No grain (Tim, 2026-12-10: clean and new), only an invisible static dither against banding.
-const props = defineProps<{ ramp: string[] }>()
+const props = defineProps<{ ramp: string[], accent: string }>()
 const SCALE = 0.75
 const wallEl = useTemplateRef<HTMLDivElement>('wall')
 
@@ -26,8 +26,9 @@ function tune(hex: string, sat: number, light: number) {
   const [R, G, B] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(h) % 6]!
   return `#${[R, G, B].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('')}`
 }
-const GRID = ['#02050a', '#06111c', '#1a3cff', '#0b2034', '#5fe1ff'] // Vitre's Grid palette
-const wallColors = GRID.map((c) => getShaderColorFromString(tune(c, 2, 0.4)))
+// Vitre's Grid palette ['#02050a', '#06111c', '#1a3cff', '#0b2034', '#5fe1ff'], its blue and cyan accents swapped
+// for the workspace's key (deepened, then as is), so the wallpaper glows in the desktop's accent.
+const wallColors = (key: string) => ['#02050a', '#06111c', tune(key, 2, 0.65), '#0b2034', key].map((c) => getShaderColorFromString(tune(c, 2, 0.4)))
 const grainEl = useTemplateRef<HTMLDivElement>('grain')
 // The Grid's grain: the overlay pass of paper-design's mesh gradient, alone (from Vitre).
 const GRID_GRAIN = `#version 300 es
@@ -149,13 +150,14 @@ onMounted(async () => {
   try {
     // Soft by nature and frosted behind glass: rendered at 1× and capped, which keeps it cheap on phones.
     mesh = new ShaderMount(wallEl.value!, meshGradientFragmentShader, {
-      u_colors: wallColors, u_colorsCount: wallColors.length, u_distortion: 1, u_swirl: 1, u_grainMixer: 0.1, u_grainOverlay: 0, // the Grid's grain also jitters the mixing
+      u_colors: wallColors(props.accent), u_colorsCount: 5, u_distortion: 1, u_swirl: 1, u_grainMixer: 0.1, u_grainOverlay: 0, // the Grid's grain also jitters the mixing
       u_fit: ShaderFitOptions.cover, u_scale: 1, u_rotation: 0, u_originX: 0.5, u_originY: 0.5,
       u_offsetX: 0, u_offsetY: 0, u_worldWidth: 0, u_worldHeight: 0,
     }, undefined, still ? 0 : 0.3, Math.random() * 1e4, 1, 1600 * 900)
     grain = new ShaderMount(grainEl.value!, GRID_GRAIN, { u_amount: 0.25, u_size: 1 }) // still: no speed
   } catch { /* no WebGL: the wallpaper colour stands */ }
-  const unwall = () => grain?.dispose()
+  const unkey = watch(() => props.accent, (k) => mesh?.setUniforms({ u_colors: wallColors(k) }))
+  const unwall = () => { unkey(); grain?.dispose() }
 
   const gc = document.createElement('canvas')
   const gl = gc.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'low-power' })
