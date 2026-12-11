@@ -98,5 +98,13 @@ html.lang-vt::view-transition-new(tl-main) { animation: lang-in .62s var(--ease-
   }
 }
 
+/* Between workspaces (components/Loader.vue): once the cover has shut, the page swaps behind it, so hide the
+   rest of it too (the strip under the phone's translucent bar, the screen edges). The wallpaper fades to black
+   as the cover shuts and back up, in the new colourway, as it opens. The bar stays. Global on purpose: a scoped
+   `:global(html…) main` drops everything after :global() and hides the whole page. */
+html.ld-switch.ld-shut main { visibility: hidden; transition: visibility 0s .56s; }
+canvas.field { transition: opacity .9s var(--ease-io); }
+html.ld-switch.ld-shut canvas.field { opacity: 0; transition-duration: .56s; }
+
 /* v-reveal (plugins/reveal.ts): hidden until it first enters the viewport. */
 html.reveal [data-reveal]:not([data-shown]) { opacity: 0; }

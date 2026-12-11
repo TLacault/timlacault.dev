@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // The loader, and the transition between workspaces. A cover of wallpaper with a breathing glow of the
 // colourway and the 3D logo flying together in its middle.
-//   First load: the cover is shut from the first paint (html.loading, set by the head script). It waits for the
-//   page, the fonts and the 3D logo (min 1.1 s on the first visit of a session, 0.5 s after), then opens as a
-//   shrinking circle while the glow fades to black, removes html.loading and fires `tl:ready`.
+//   First load: the cover is shut from the first paint (html.loading, set by the head script), with only the
+//   glow. It waits for the page, the fonts and the 3D logo (compiled and drawing), then for the frame rate to
+//   settle, so nothing is left to stall the animation. Only then do the pieces fly in and lock; once they have,
+//   the cover opens as a shrinking circle while the glow fades to black, removes html.loading and fires `tl:ready`.
 //   Workspace switch (plugins/workspaces.client.ts): the cover irises shut over the workspace window (the bar
-//   stays), in the new workspace's colours with its name, the route changes behind it, and it opens again.
+//   stays), in the new workspace's colours, the route changes behind it, and it opens again.
 // html.ld-on shows it, html.ld-shut closes the circle.
-const { L } = useLang()
 const route = useRoute()
 const target = ref(wsOf(route.path))
 const run = ref(0)
@@ -17,6 +17,17 @@ const html = import.meta.client ? document.documentElement : null
 const wait = (ms: number) => new Promise((r) => setTimeout(r, still ? 0 : ms))
 let markReady: () => void
 const marked = new Promise<void>((r) => { markReady = r })
+// Resolves once 6 frames in a row came on time (or after 2 s): whatever was compiling or decoding is done.
+const settle = () => new Promise<void>((r) => {
+  const t0 = performance.now()
+  let last = t0, calm = 0
+  const f = (now: number) => {
+    calm = now - last < 25 ? calm + 1 : 0
+    last = now
+    calm >= 6 || now - t0 > 2000 ? r() : requestAnimationFrame(f)
+  }
+  requestAnimationFrame(f)
+})
 
 // Used by the workspaces plugin: shut before the route changes, open once the new page is in.
 async function shut(to: string) {
@@ -39,8 +50,11 @@ onMounted(async () => {
   const seen = sessionStorage.getItem('tl-seen') === '1'
   sessionStorage.setItem('tl-seen', '1')
   const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise((r) => addEventListener('load', r, { once: true }))
-  await Promise.all([loaded, document.fonts?.ready, marked, wait(seen ? 500 : 1100)]
+  await Promise.all([loaded, document.fonts?.ready, marked]
     .map((p) => Promise.race([p, new Promise((r) => setTimeout(r, 3500))])))
+  await settle()
+  run.value++ // the pieces fly in
+  await wait(seen ? 800 : 1200) // and lock
   html!.classList.add('ld-on')
   html!.classList.remove('ld-shut') // the head script shut it
   await wait(420)
@@ -54,8 +68,7 @@ onMounted(async () => {
 <template>
   <div class="loader" aria-hidden="true" :style="wsVars(target)">
     <div class="ld-glow" />
-    <div class="ld-mark"><Mark3D mode="loader" :ramp="target.ramp" :run="run" :active="on" @ready="markReady()" /></div>
-    <p class="ld-name chrome"><kbd>{{ target.n }}</kbd>{{ L(target.label) }}</p>
+    <div class="ld-mark" :class="{ go: run > 0 }"><Mark3D mode="loader" :ramp="target.ramp" :run="run" :active="on" @ready="markReady()" /></div>
   </div>
 </template>
 
@@ -85,12 +98,7 @@ onMounted(async () => {
 /* Lit only while shut: it fades to black as the circle opens. */
 :global(html.ld-shut .ld-glow) { opacity: .5; transition-duration: .4s; }
 @keyframes breathe { from { scale: .8; } to { scale: 1.05; } }
-.ld-mark { position: relative; width: min(280px, 60vw); aspect-ratio: 1; transition: scale .9s var(--ease-io); }
+.ld-mark { position: relative; width: min(280px, 60vw); aspect-ratio: 1; opacity: 0; transition: scale .9s var(--ease-io), opacity .3s; }
+.ld-mark.go { opacity: 1; }
 :global(html:not(.ld-shut) .ld-mark) { scale: 1.25; }
-.ld-name {
-  position: absolute; left: 50%; bottom: 14%; translate: -50% 0; display: flex; align-items: center; gap: 10px;
-  color: var(--fg); opacity: 0; transition: opacity .3s;
-}
-:global(html.ld-switch.ld-shut .ld-name) { opacity: 1; transition-delay: .25s; }
-.ld-name kbd { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--raised); color: var(--fg-2); font: 700 11px/1 var(--sans); }
 </style>

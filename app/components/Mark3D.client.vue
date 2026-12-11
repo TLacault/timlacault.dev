@@ -9,7 +9,9 @@ import gsap from 'gsap'
 //   footer: the pieces come tumbling from all sides and lock together as the page nears its bottom (whole
 //           once it's reached); the pointer on the logo bursts it apart, floating, until it leaves.
 //   icon:   locked together, swaying slowly (the bar); hovering its link spins it once around, upright.
-//   loader: the pieces fly in and lock each time `run` changes; renders only while `active`.
+//   loader: the pieces fly in and lock each time `run` changes (not on mount: the loader decides when);
+//           renders only while `active`.
+// Shaders compile before the first frame (compileAsync), so the first frames don't stall.
 // Mouse and scroll move the camera and the pieces: the depth gives the parallax. three.js loads on demand;
 // reduced motion gets the final state, still.
 const props = withDefaults(defineProps<{ ramp: string[], mode: 'hero' | 'footer' | 'icon' | 'loader', run?: number, active?: boolean }>(), { run: 0, active: true })
@@ -102,7 +104,6 @@ onMounted(async () => {
     else start()
   }
   const flyIn = () => { if (!still) gsap.fromTo(state, { open: 1 }, { open: 0, duration: 1.1, ease: 'expo.out' }) }
-  if (props.mode === 'loader') flyIn()
   const unrun = watch(() => props.run, () => props.mode === 'loader' && flyIn())
 
   const turnY = { a: 0 }
@@ -163,12 +164,14 @@ onMounted(async () => {
     if (!ready) { ready = true; emit('ready') }
   }
   let ready = false
-  gsap.ticker.add(render)
-
+  let alive = true
   stop = () => {
+    alive = false
     gsap.ticker.remove(render); removeEventListener('pointermove', onMove); link?.removeEventListener('pointerenter', spin); ro.disconnect(); io.disconnect(); unwatch(); unrun()
     pieces.forEach((p) => p.mesh.geometry.dispose()); material.dispose(); envRT?.dispose(); pmrem.dispose(); renderer.dispose()
   }
+  await renderer.compileAsync(scene, camera).catch(() => {})
+  if (alive) gsap.ticker.add(render)
 })
 </script>
 

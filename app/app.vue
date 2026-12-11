@@ -24,9 +24,6 @@ main {
   position: relative; z-index: 1;
   padding: var(--gap-out) var(--gap-out) var(--gap-out) calc(var(--bar) + var(--gap-out) + var(--gap));
 }
-/* While the cover is shut between workspaces, the page swaps behind it. Hide the rest of it too (the strip
-   under the translucent bar on phones, the screen edges) once the cover has closed, so nothing swaps in view. */
-:global(html.ld-switch.ld-shut) main { visibility: hidden; transition: visibility 0s .56s; }
 @media (max-width: 767px) {
   main { padding: var(--gap-out) var(--gap-out) calc(var(--bar) + var(--gap-out) * 2); }
 }
