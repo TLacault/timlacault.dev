@@ -6,9 +6,9 @@ import { ShaderFitOptions, ShaderMount, getShaderColorFromString, meshGradientFr
 // One hidden WebGL2 context renders every field. Each field window owns a 2D canvas (inside the window, so
 // its corners, scroll and slide are the window's own); every frame the field of the window's kind is drawn
 // at the window's size and copied into it.
-// The wallpaper, behind everything, is Vitre's and the Grid's background: paper-design's mesh gradient in the
-// workspace's colourway, tuned the same way (saturation × .85, lightness × .4), dimmed. The frosted glass
-// windows take their tint from it.
+// The wallpaper, behind everything, is Vitre's and the Grid's background with Tim's Vitre settings: paper-design's
+// mesh gradient in the Grid palette (vibrance 2, luminosity .4, motion .3, distortion 1, swirl 1), dimmed, with
+// the Grid's grain (25 %, 1×) on top. The frosted glass windows take their tint from it.
 // Drawn at SCALE × CSS px and scaled up: the bands are soft anyway. Scroll speed drives the ripples.
 // No grain (Tim, 2026-12-10: clean and new), only an invisible static dither against banding.
 const props = defineProps<{ ramp: string[] }>()
@@ -26,8 +26,31 @@ function tune(hex: string, sat: number, light: number) {
   const [R, G, B] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(h) % 6]!
   return `#${[R, G, B].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('')}`
 }
-// Five spots from the ramp, dark to light, like Vitre's palettes.
-const wallColors = (ramp: string[]) => [0, 2, 3, 4, 6].map((i) => getShaderColorFromString(tune(ramp[i]!, 0.85, 0.4)))
+const GRID = ['#02050a', '#06111c', '#1a3cff', '#0b2034', '#5fe1ff'] // Vitre's Grid palette
+const wallColors = GRID.map((c) => getShaderColorFromString(tune(c, 2, 0.4)))
+const grainEl = useTemplateRef<HTMLDivElement>('grain')
+// The Grid's grain: the overlay pass of paper-design's mesh gradient, alone (from Vitre).
+const GRID_GRAIN = `#version 300 es
+precision mediump float;
+uniform float u_amount;
+uniform float u_size;
+uniform float u_pixelRatio;
+out vec4 fragColor;
+float hash21(vec2 p) { p = fract(p * vec2(0.3183099, 0.3678794)) + 0.1; p += dot(p, p + 19.19); return fract(p.x * p.y); }
+float valueNoise(vec2 st) {
+  vec2 i = floor(st), f = fract(st), u = f * f * (3. - 2. * f);
+  float a = hash21(i), b = hash21(i + vec2(1., 0.)), c = hash21(i + vec2(0., 1.)), d = hash21(i + vec2(1., 1.));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+vec2 rotate(vec2 p, float t) { return mat2(cos(t), sin(t), -sin(t), cos(t)) * p; }
+void main() {
+  vec2 uv = gl_FragCoord.xy / u_pixelRatio / (1.5 * u_size);
+  float g = mix(valueNoise(rotate(uv, 1.) + vec2(3.)), valueNoise(rotate(uv, 2.) + vec2(-1.)), .5);
+  g = pow(g, 1.3);
+  float v = g * 2. - 1.;
+  float a = .35 * pow(u_amount * abs(v), .8);
+  fragColor = vec4(vec3(step(0., v)) * a, a);
+}`
 
 const FRAG = `#version 300 es
 precision highp float;
@@ -122,17 +145,17 @@ onBeforeUnmount(() => stop())
 onMounted(async () => {
   await nextTick() // .client components render after mount (Nuxt docs): the wallpaper's host exists from here
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-  let mesh: ShaderMount | undefined
+  let mesh: ShaderMount | undefined, grain: ShaderMount | undefined
   try {
-    const colors = wallColors(props.ramp)
     // Soft by nature and frosted behind glass: rendered at 1× and capped, which keeps it cheap on phones.
     mesh = new ShaderMount(wallEl.value!, meshGradientFragmentShader, {
-      u_colors: colors, u_colorsCount: colors.length, u_distortion: 1, u_swirl: 1, u_grainMixer: 0, u_grainOverlay: 0,
+      u_colors: wallColors, u_colorsCount: wallColors.length, u_distortion: 1, u_swirl: 1, u_grainMixer: 0.1, u_grainOverlay: 0, // the Grid's grain also jitters the mixing
       u_fit: ShaderFitOptions.cover, u_scale: 1, u_rotation: 0, u_originX: 0.5, u_originY: 0.5,
       u_offsetX: 0, u_offsetY: 0, u_worldWidth: 0, u_worldHeight: 0,
     }, undefined, still ? 0 : 0.3, Math.random() * 1e4, 1, 1600 * 900)
+    grain = new ShaderMount(grainEl.value!, GRID_GRAIN, { u_amount: 0.25, u_size: 1 }) // still: no speed
   } catch { /* no WebGL: the wallpaper colour stands */ }
-  const unwall = watch(() => props.ramp, (r) => { const colors = wallColors(r); mesh?.setUniforms({ u_colors: colors, u_colorsCount: colors.length }) })
+  const unwall = () => grain?.dispose()
 
   const gc = document.createElement('canvas')
   const gl = gc.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'low-power' })
@@ -196,10 +219,15 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div ref="wall" class="wall" aria-hidden="true" />
+  <div class="wall" aria-hidden="true">
+    <div ref="wall" class="layer" />
+    <div class="layer dim" />
+    <div ref="grain" class="layer" />
+  </div>
 </template>
 
 <style scoped>
 .wall { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-.wall::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / .3); } /* Vitre's dim */
+.layer { position: absolute; inset: 0; }
+.dim { background: rgb(0 0 0 / .3); } /* Vitre's dim */
 </style>
