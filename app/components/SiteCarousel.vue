@@ -62,6 +62,10 @@ function go(to: number) {
 const next = () => go(Math.round(state.pos) + 1)
 const prev = () => go(Math.round(state.pos) - 1)
 
+// The slide under the pointer. Not e.target: the stage captures the pointer on press, so pointerup and
+// pointermove during a press target the stage itself.
+const slideAt = (e: PointerEvent) => document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-i]') ?? null
+
 // Drag: 1:1 with the pointer, then land on the slide the throw points to.
 let drag: { x: number, pos: number, moved: number, v: number, lastX: number, lastT: number } | null = null
 function down(e: PointerEvent) {
@@ -86,7 +90,7 @@ function up(e: PointerEvent) {
   const d = drag
   drag = null; pressed.value = false
   if (d.moved < 6) { // a click: visit the active slide, or bring another one to the middle
-    const hit = (e.target as HTMLElement).closest<HTMLElement>('[data-i]')
+    const hit = slideAt(e)
     if (!hit) return go(Math.round(state.pos))
     const i = Number(hit.dataset.i)
     if (i === active.value) open(props.sites[i]!.url, '_blank', 'noopener')
@@ -119,7 +123,7 @@ let cx: gsap.QuickToFunc | undefined, cy: gsap.QuickToFunc | undefined
 function moveCursor(e: PointerEvent) {
   if (!cx || !cy || e.pointerType !== 'mouse') return
   cx(e.clientX); cy(e.clientY)
-  const hit = (e.target as HTMLElement).closest<HTMLElement>('[data-i]')
+  const hit = slideAt(e)
   mode.value = hit && Number(hit.dataset.i) === active.value && !drag?.moved ? 'visit' : 'drag'
 }
 // Appears where the pointer comes in, not where it last was.
