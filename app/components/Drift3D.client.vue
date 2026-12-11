@@ -2,17 +2,18 @@
 import gsap from 'gsap'
 import type Lenis from 'lenis'
 
-// The logo's pieces, loose, on the workspaces other than Home (whose hero has the whole mark). A fixed layer
+// The logo's pieces, loose, behind every workspace. A fixed layer
 // between the wallpaper and the windows: the pieces pass under the frosted glass (blurred, their highlights
 // glinting through), show sharp in the gaps and disappear behind the opaque field windows. Each workspace
 // moves them its own way:
+//   helix  (home):      a double helix of pieces climbing behind the tiles, turned and raised by the scroll.
 //   depth  (projects):  a deep field of pieces, each layer sliding past at its own pace as you scroll (parallax).
 //   orbit  (freelance): a slow carousel turning behind the tiles; scrolling turns it on.
 //   flight (contact):   pieces flying up and away to the top right, like the send icon; faster while you scroll.
 // Rendered at 1× (it's mostly behind glass). Reduced motion: placed, still, not tied to scroll.
 const props = defineProps<{ ws: Workspace }>()
 const host = useTemplateRef<HTMLDivElement>('host')
-const MODES: Record<string, 'depth' | 'orbit' | 'flight'> = { '/projects': 'depth', '/freelance': 'orbit', '/contact': 'flight' }
+const MODES: Record<string, 'helix' | 'depth' | 'orbit' | 'flight'> = { '/': 'helix', '/projects': 'depth', '/freelance': 'orbit', '/contact': 'flight' }
 const mode = computed(() => MODES[props.ws.path])
 const N = 12 // three of each piece
 const CAM_Z = 10
@@ -67,7 +68,14 @@ onMounted(async () => {
     pieces.forEach((p, i) => {
       const o = p.mesh.position, r = p.mesh.rotation
       let k = 1 // size
-      if (m === 'depth') {
+      if (m === 'helix') {
+        // Two strands (even and odd pieces, half a turn apart) around a vertical axis, the near side under the tiles.
+        const f = wrap(i / N + s * 0.3 + t * 0.004), ang = f * Math.PI * 4 + (i % 2) * Math.PI + t * 0.08 + s * 1.2
+        const z = -6.5 + Math.cos(ang) * 3.5 // kept back: Home's headings sit straight on the wallpaper
+        k = 0.75
+        o.set(Math.sin(ang) * 4.2 * Math.min(camera.aspect, 1.6), (f - 0.5) * viewH(z) * 1.3, z)
+        r.set(Math.sin(t * 0.3 + i) * 0.3, ang + Math.PI / 2 + t * p.spin, 0.4 + Math.sin(t * 0.2 + p.a * 6) * 0.2)
+      } else if (m === 'depth') {
         // z from far (-9) to near (2.5); near layers slide past faster, so the depth reads as you scroll.
         const z = -9 + p.c * 11.5, h = viewH(z), rate = 0.15 + ((z + 9) / 11.5) * 0.55
         o.set((p.a - 0.5) * h * camera.aspect * 0.95, (wrap(p.b + s * rate + t * 0.006) - 0.5) * h * 1.3, z)

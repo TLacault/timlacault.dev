@@ -7,16 +7,16 @@
 //   the cover opens as a shrinking circle while the glow fades to black, removes html.loading and fires `tl:ready`.
 //   Workspace switch (plugins/workspaces.client.ts): the cover irises shut over the workspace window (the bar
 //   stays), in the new workspace's colours, the route changes behind it, and it opens again.
-//   Into Home (first load or switch): once the pieces lock, the mark steps aside and the name wipes out of it,
-//   "Tim Lacault", the logo whole, before the cover opens onto the hero's name.
+//   First load into Home: once locked, the mark moves onto the hero's mark (same camera, same clock, so the two draw
+//   the same picture) before the cover opens; the hero window skips its pop-in (v-reveal.cover), so as the cover
+//   shrinks away the mark it uncovers is the one that then splits apart.
 // html.ld-on shows it, html.ld-shut closes the circle.
 const route = useRoute()
 const target = ref(wsOf(route.path))
 const run = ref(0)
 const on = ref(true)
-const named = ref(false)
-const nameEl = useTemplateRef<HTMLElement>('nameEl')
-const lockVars = ref<Record<string, string>>({})
+const markEl = useTemplateRef<HTMLElement>('markEl')
+const onto = ref<Record<string, string>>({}) // the handoff: translate and scale onto the hero's mark
 const still = import.meta.client && matchMedia('(prefers-reduced-motion: reduce)').matches
 const html = import.meta.client ? document.documentElement : null
 const wait = (ms: number) => new Promise((r) => setTimeout(r, still ? 0 : ms))
@@ -34,16 +34,6 @@ const settle = () => new Promise<void>((r) => {
   requestAnimationFrame(f)
 })
 
-// The lockup: measure the name (its size follows the viewport), then step the mark aside and wipe the name in.
-async function name() {
-  if (still || target.value.path !== '/') return
-  const n = nameEl.value!
-  lockVars.value = { '--n': `${n.offsetWidth}px`, '--h': `${n.offsetHeight}px` }
-  named.value = true
-  await wait(1100)
-}
-const hide = () => { if (!html!.classList.contains('ld-shut')) { html!.classList.remove('ld-on', 'ld-switch'); on.value = false; named.value = false } }
-
 // Used by the workspaces plugin: shut before the route changes, open once the new page is in.
 async function shut(to: string) {
   target.value = wsOf(to); run.value++; on.value = true
@@ -55,10 +45,9 @@ async function shut(to: string) {
 async function open() {
   if (!html!.classList.contains('ld-switch')) return
   await wait(520) // the pieces lock
-  await name()
   html!.classList.remove('ld-shut')
   await wait(900)
-  hide()
+  if (!html!.classList.contains('ld-shut')) { html!.classList.remove('ld-on', 'ld-switch'); on.value = false }
 }
 if (import.meta.client) useNuxtApp().provide('cover', { shut, open })
 
@@ -71,24 +60,28 @@ onMounted(async () => {
   await settle()
   run.value++ // the pieces fly in
   await wait(seen ? 800 : 1200) // and lock
-  await name()
+  const hero = !still && document.querySelector<HTMLElement>('.mark3d.hero')
+  if (hero) {
+    // Both cameras frame the same height, so the hero draws the logo at H × fit where the loader draws it at B.
+    const r = hero.getBoundingClientRect(), m = markEl.value!.getBoundingClientRect(), b = markEl.value!.offsetWidth
+    const fit = Math.min(Math.max(r.width / r.height, 0.62), 1)
+    onto.value = { translate: `${r.left + r.width / 2 - (m.left + m.width / 2)}px ${r.top + r.height / 2 - (m.top + m.height / 2)}px`, scale: String((r.height * fit) / b) }
+    await wait(800)
+  }
   html!.classList.add('ld-on')
   html!.classList.remove('ld-shut') // the head script shut it
   await wait(420)
   html!.classList.remove('loading')
   dispatchEvent(new Event('tl:ready'))
   await wait(500)
-  hide()
+  if (!html!.classList.contains('ld-shut')) { html!.classList.remove('ld-on'); on.value = false; onto.value = {} }
 })
 </script>
 
 <template>
   <div class="loader" aria-hidden="true" :style="wsVars(target)">
     <div class="ld-glow" />
-    <div class="ld-lock" :class="{ named }" :style="lockVars">
-      <div class="ld-mark" :class="{ go: run > 0 }"><Mark3D mode="loader" :ramp="target.ramp" :run="run" :active="on" @ready="markReady()" /></div>
-      <span ref="nameEl" class="ld-name display">Tim Lacault</span>
-    </div>
+    <div ref="markEl" class="ld-mark" :class="{ go: run > 0 }" :style="onto"><Mark3D mode="loader" :ramp="target.ramp" :run="run" :active="on" @ready="markReady()" /></div>
   </div>
 </template>
 
@@ -118,28 +111,13 @@ onMounted(async () => {
 /* Lit only while shut: it fades to black as the circle opens. */
 :global(html.ld-shut .ld-glow) { opacity: .5; transition-duration: .4s; }
 @keyframes breathe { from { scale: .8; } to { scale: 1.05; } }
-/* --m: the locked logo's drawn size once stepped aside (it fills ~.69 of its box, scaled .6);
-   --n, --h: the name's measured width and height; --g: the gap between them. */
-.ld-lock {
-  --box: min(280px, 60vw); --m: calc(var(--box) * .69 * .6); --g: calc(var(--m) * .22);
-  position: relative; display: grid; place-items: center; transition: scale .9s var(--ease-io);
+/* Its camera stands as far as the hero's (Mark3D CAM_Z), so the box is that much bigger for the same logo; drawn
+   larger still and scaled down (--s), so it reaches the hero's size near 1× and stays sharp for the handoff. */
+.ld-mark {
+  --s: .59; --w: min(880px, 190vw); /* wider than a phone: centred by hand, not by the grid */
+  position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--w); margin: calc(var(--w) / -2); scale: var(--s); opacity: 0;
+  transition: scale .9s var(--ease-io), translate .8s var(--ease-io), opacity .3s;
 }
-:global(html:not(.ld-shut) .ld-lock) { scale: 1.25; }
-.ld-mark { position: relative; width: var(--box); aspect-ratio: 1; opacity: 0; transition: opacity .3s, translate .8s var(--ease-io), scale .8s var(--ease-io); }
 .ld-mark.go { opacity: 1; }
-.named .ld-mark { scale: .6; translate: calc((var(--g) + var(--n)) / -2) 0; }
-/* The name wipes out from the mark's side, sliding the last stretch into place. */
-.ld-name {
-  position: absolute; left: 50%; top: 50%; white-space: nowrap;
-  font-size: calc(var(--m) * .62); line-height: 1; color: var(--key);
-  translate: calc((var(--m) + var(--g) - var(--n)) / 2 - 28px) -50%; clip-path: inset(-10% 100% -10% 0);
-  transition: translate .8s var(--ease-out) .18s, clip-path .8s var(--ease-out) .18s;
-}
-.named .ld-name { translate: calc((var(--m) + var(--g) - var(--n)) / 2) -50%; clip-path: inset(-10% -4% -10% 0); }
-/* Narrow screens: the name sits under the mark. */
-@media (max-width: 640px) {
-  .ld-name { font-size: calc(var(--m) * .46); left: 50%; translate: -50% calc((var(--m) + var(--g) - var(--h)) / 2 - 20px); clip-path: inset(0 -4% 100% -4%); }
-  .named .ld-mark { translate: 0 calc((var(--g) + var(--h)) / -2); }
-  .named .ld-name { translate: -50% calc((var(--m) + var(--g) - var(--h)) / 2); clip-path: inset(0 -4% -10% -4%); }
-}
+:global(html:not(.ld-shut) .ld-mark) { scale: calc(var(--s) * 1.25); }
 </style>

@@ -9,8 +9,9 @@ import type { FieldKind, FieldWindow } from '~/utils/workspaces'
 // field: <Field> paints that kind of contour field on the window's own canvas.
 // expand: click to go fullscreen over the workspace (Hyprland fullscreen), Esc or click to tile back.
 // active: has focus when the workspace opens. Focus follows the mouse; on touch the window nearest the middle of the screen takes it.
+// cover: on first load the loader's cover opening is its entrance (no pop-in): the hero, whose mark the loader hands over.
 // ramp: paint the field in another colourway than the workspace's (the footer's next-workspace window).
-const props = defineProps<{ field?: FieldKind, expand?: boolean, order?: number, label?: string, active?: boolean, ramp?: string[] }>()
+const props = defineProps<{ field?: FieldKind, expand?: boolean, order?: number, label?: string, active?: boolean, ramp?: string[], cover?: boolean }>()
 const el = ref<HTMLElement>()
 const fx = ref<HTMLCanvasElement>()
 const focus = useState<HTMLElement | null>('focus', () => null)
@@ -50,7 +51,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
 <template>
   <div class="slot" :class="{ 'has-full': full }">
     <div
-      ref="el" v-reveal="order" class="win"
+      ref="el" v-reveal="order" class="win" :data-cover="cover || undefined"
       :class="{ field: !!field, media: expand, full }"
       :data-focused="focused || undefined"
       @pointerenter="take"

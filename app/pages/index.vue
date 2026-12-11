@@ -24,7 +24,7 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
   <div ref="root" class="ws-me">
     <!-- First screen -->
     <section class="tiles screen">
-      <Win field="arcs" class="hero" :order="0" active>
+      <Win field="arcs" class="hero" :order="0" active cover>
         <Mark3D :ramp="workspaces[0]!.ramp" mode="hero" />
         <div class="hero-in">
           <h1 class="display name" v-reveal.rise="1">Tim Lacault</h1>

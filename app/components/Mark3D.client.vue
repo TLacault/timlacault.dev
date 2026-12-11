@@ -25,7 +25,7 @@ const SCATTER: Record<string, Record<string, [number, number, number]>> = {
 }
 SCATTER.loader = SCATTER.footer!
 SCATTER.icon = SCATTER.hero!
-const CAM_Z = { hero: 10, footer: 8.5, icon: 4.4, loader: 5.4 }
+const CAM_Z = { hero: 10, footer: 8.5, icon: 4.4, loader: 10 } // loader = hero: it hands its mark over to the hero's
 
 let stop = () => {}
 onBeforeUnmount(() => stop())
@@ -95,9 +95,9 @@ onMounted(async () => {
   const smooth = (x: number) => x * x * (3 - 2 * x)
   let t = 0
   const v = new THREE.Vector3(), v2 = new THREE.Vector3()
-  const render = (_: number, dt: number) => {
+  const render = () => {
     if (!visible || !props.active) return
-    if (!still) t += dt / 1000
+    if (!still) t = gsap.ticker.time // one clock for every mark: the loader's and the hero's turn in step
     eased.x += (pointer.x - eased.x) * 0.05; eased.y += (pointer.y - eased.y) * 0.05
     scene.environmentRotation.set(0.2, t * 0.18, 0) // the reflections drift across the black
     const r = el.getBoundingClientRect()
@@ -151,7 +151,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div ref="host" class="mark3d" aria-hidden="true" />
+  <div ref="host" class="mark3d" :class="mode" aria-hidden="true" />
 </template>
 
 <style scoped>
