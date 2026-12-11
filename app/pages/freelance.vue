@@ -89,7 +89,8 @@ useGsap(root, (mm) => {
 <template>
   <div ref="root" class="fl">
     <section class="screen">
-      <Win field="arcs" class="hello" active>
+      <Win field="arcs" class="hello" active cover>
+        <Mark3D :ramp="workspaces[2]!.ramp" mode="hero" aside />
         <div class="hello-in">
           <p class="chrome eyebrow" v-reveal.rise="0">{{ t('Freelance · Bordeaux and beyond', 'Freelance · Bordeaux et ailleurs') }}</p>
           <h1 class="display hello-h" v-reveal.rise="1">{{ t('Your site, by hand.', 'Votre site, fait main.') }}</h1>

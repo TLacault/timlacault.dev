@@ -50,7 +50,8 @@ const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1)
 <template>
   <div ref="root" class="pj">
     <section class="screen">
-      <Win field="arcs" class="hello" active>
+      <Win field="arcs" class="hello" active cover>
+        <Mark3D :ramp="workspaces[1]!.ramp" mode="hero" aside />
         <div class="hello-in">
           <p class="chrome eyebrow" v-reveal.rise="0">{{ t('Projects', 'Projets') }} · {{ all.length }}</p>
           <h1 class="display hello-h" v-reveal.rise="1">{{ t('Built for my club, my school, and me.', 'Construits pour mon club, mon école, et moi.') }}</h1>

@@ -7,9 +7,9 @@
 //   the cover opens as a shrinking circle while the glow fades to black, removes html.loading and fires `tl:ready`.
 //   Workspace switch (plugins/workspaces.client.ts): the cover irises shut over the workspace window (the bar
 //   stays), in the new workspace's colours, the route changes behind it, and it opens again.
-//   Into Home (first load or switch): once locked, the mark moves onto the hero's mark (same camera, same clock, so the two draw
-//   the same picture) before the cover opens; the hero window skips its pop-in (v-reveal.cover), so as the cover
-//   shrinks away the mark it uncovers is the one that then splits apart.
+//   Into any workspace (first load or switch): once locked, the mark moves onto the 3D mark in the workspace's hero
+//   (same camera, same clock, so the two draw the same picture) before the cover opens; the hero window skips its
+//   pop-in (Win `cover`), so as the cover shrinks away the mark it uncovers is the one that then splits apart.
 // html.ld-on shows it, html.ld-shut closes the circle.
 const route = useRoute()
 const target = ref(wsOf(route.path))
@@ -41,7 +41,9 @@ async function handoff() {
   if (!hero) return
   const r = hero.getBoundingClientRect(), m = markEl.value!.getBoundingClientRect(), b = markEl.value!.offsetWidth
   const fit = Math.min(Math.max(r.width / r.height, 0.62), 1)
-  onto.value = { translate: `${r.left + r.width / 2 - (m.left + m.width / 2)}px ${r.top + r.height / 2 - (m.top + m.height / 2)}px`, scale: String((r.height * fit) / b) }
+  const [ax, ay] = (hero.dataset.at ?? '0,0').split(',').map(Number) as [number, number] // where its logo sits (aside heroes)
+  const x = r.left + r.width * (0.5 + ax), y = r.top + r.height * (0.5 - ay)
+  onto.value = { translate: `${x - (m.left + m.width / 2)}px ${y - (m.top + m.height / 2)}px`, scale: String((r.height * fit) / b) }
   await wait(800)
 }
 

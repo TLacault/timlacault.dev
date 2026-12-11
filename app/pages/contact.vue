@@ -72,7 +72,8 @@ const again = () => { status.value = 'idle' }
 <template>
   <div class="contact">
     <section class="screen">
-      <Win field="arcs" class="c-hello" active>
+      <Win field="arcs" class="c-hello" active cover>
+        <Mark3D :ramp="workspaces[3]!.ramp" mode="hero" aside />
         <div class="c-hello-in">
           <p class="chrome eyebrow" v-reveal.rise="0">{{ t('Contact', 'Contact') }}</p>
           <h1 class="display c-h" v-reveal.rise="1">{{ t('Let’s talk.', 'Parlons-en.') }}</h1>

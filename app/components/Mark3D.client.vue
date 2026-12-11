@@ -6,6 +6,9 @@ import gsap from 'gsap'
 // keep moving and every workspace tints the logo its own way.
 //   hero:   once the loader hands over (tl:ready) the pieces start locked together behind the name, then
 //           drift apart to float around it at different depths, spreading further as you scroll.
+//           aside: locked, the logo sits out of the way of text at the bottom left (top right in a wide window,
+//           top in a narrow one) and its pieces spread over the whole window as it splits. The host's data-at gives
+//           where the locked logo's centre is, as a share of the window, for the loader's hand-over.
 //   footer: the pieces come tumbling from all sides and lock together as the page nears its bottom (whole
 //           once it's reached); the pointer on the logo bursts it apart, floating, until it leaves.
 //   icon:   locked together, swaying slowly (the bar); hovering its link spins it once around, upright.
@@ -16,7 +19,7 @@ import gsap from 'gsap'
 // Shaders compile before the first frame (compileAsync), so the first frames don't stall.
 // Mouse and scroll move the camera and the pieces: the depth gives the parallax. three.js loads on demand;
 // reduced motion gets the final state, still.
-const props = withDefaults(defineProps<{ ramp: string[], mode: 'hero' | 'footer' | 'icon' | 'loader', run?: number, active?: boolean, theme?: string }>(), { run: 0, active: true, theme: '/' })
+const props = withDefaults(defineProps<{ ramp: string[], mode: 'hero' | 'footer' | 'icon' | 'loader', run?: number, active?: boolean, theme?: string, aside?: boolean }>(), { run: 0, active: true, theme: '/', aside: false })
 const host = useTemplateRef<HTMLDivElement>('host')
 // The host carries its mode as data-mode, not a class: a parent's scoped .loader or .hero would style it.
 const emit = defineEmits<{ ready: [] }>()
@@ -72,7 +75,12 @@ onMounted(async () => {
     viewH = 2 * camZ * Math.tan((camera.fov * Math.PI) / 360); viewW = viewH * camera.aspect
     fit = Math.min(Math.max(camera.aspect, 0.62), 1)
   }
-  const ro = new ResizeObserver(resize); ro.observe(el); resize()
+  let at: [number, number] = [0, 0] // aside: the locked logo's centre, as a share of the view (y up)
+  const place = () => {
+    at = props.aside ? (camera.aspect > 1.2 ? [0.27, 0.16] : [0, 0.24]) : [0, 0]
+    el.dataset.at = `${at[0]},${at[1]}`
+  }
+  const ro = new ResizeObserver(() => { resize(); place() }); ro.observe(el); resize(); place()
 
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   const state = { open: props.mode === 'hero' && still ? 1 : 0 } // 0 = locked together as the logo, 1 = scattered
@@ -146,6 +154,7 @@ onMounted(async () => {
     camera.lookAt(0, away * 0.8, 0)
     const k = state.open
     // footer: the logo sits in the close's right part (wide window) or its top (narrow)
+    if (props.mode === 'hero' && props.aside) group.position.set(at[0] * viewW * (1 - k), at[1] * viewH * (1 - k), 0)
     if (props.mode === 'footer') camera.aspect > 1.2 ? group.position.set(viewW * 0.27, 0, 0) : group.position.set(0, viewH * 0.24, 0)
     // Locked together, the logo turns slowly as one object and leans toward the pointer.
     const turn = props.mode === 'icon' ? Math.sin(t * 0.5) * 0.6 : Math.sin(t * 0.45) * 0.35 + eased.x * 0.35
