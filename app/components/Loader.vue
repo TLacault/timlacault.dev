@@ -17,6 +17,8 @@ const run = ref(0)
 const on = ref(true)
 const markEl = useTemplateRef<HTMLElement>('markEl')
 const onto = ref<Record<string, string>>({}) // the handoff: translate and scale onto the hero's mark
+const lit = ref<Record<string, string>>({}) // the handoff, for the glow and the circle: centred on the logo's final place
+const coverEl = useTemplateRef<HTMLElement>('coverEl')
 const still = import.meta.client && matchMedia('(prefers-reduced-motion: reduce)').matches
 const html = import.meta.client ? document.documentElement : null
 const wait = (ms: number) => new Promise((r) => setTimeout(r, still ? 0 : ms))
@@ -43,7 +45,12 @@ async function handoff() {
   const fit = Math.min(Math.max(r.width / r.height, 0.62), 1)
   const [ax, ay] = (hero.dataset.at ?? '0,0').split(',').map(Number) as [number, number] // where its logo sits (aside heroes)
   const x = r.left + r.width * (0.5 + ax), y = r.top + r.height * (0.5 - ay)
-  onto.value = { translate: `${x - (m.left + m.width / 2)}px ${y - (m.top + m.height / 2)}px`, scale: String((r.height * fit) / b) }
+  const dx = x - (m.left + m.width / 2), dy = y - (m.top + m.height / 2), s = (r.height * fit) / b
+  onto.value = { translate: `${dx}px ${dy}px`, scale: String(s) }
+  // The glow travels and grows with the logo; the circle closes onto it (bigger while shut, so off-centre it still
+  // covers the far corners).
+  const c = coverEl.value!.getBoundingClientRect()
+  lit.value = { '--cx': `${x - c.left}px`, '--cy': `${y - c.top}px`, '--r': '160%', '--gx': `${dx}px`, '--gy': `${dy}px`, '--gs': String(s / 0.59) }
   await wait(800)
 }
 
@@ -63,7 +70,7 @@ async function open() {
   await wait(420)
   dispatchEvent(new Event('tl:ready')) // the hero's mark starts splitting
   await wait(480)
-  if (!html!.classList.contains('ld-shut')) { html!.classList.remove('ld-on', 'ld-switch'); on.value = false; onto.value = {} }
+  if (!html!.classList.contains('ld-shut')) { html!.classList.remove('ld-on', 'ld-switch'); on.value = false; onto.value = {}; lit.value = {} }
 }
 if (import.meta.client) useNuxtApp().provide('cover', { shut, open })
 
@@ -83,12 +90,12 @@ onMounted(async () => {
   html!.classList.remove('loading')
   dispatchEvent(new Event('tl:ready'))
   await wait(500)
-  if (!html!.classList.contains('ld-shut')) { html!.classList.remove('ld-on'); on.value = false; onto.value = {} }
+  if (!html!.classList.contains('ld-shut')) { html!.classList.remove('ld-on'); on.value = false; onto.value = {}; lit.value = {} }
 })
 </script>
 
 <template>
-  <div class="loader" aria-hidden="true" :style="wsVars(target)">
+  <div ref="coverEl" class="loader" aria-hidden="true" :style="{ ...wsVars(target), ...lit }">
     <div class="ld-glow" />
     <div ref="markEl" class="ld-mark" :class="{ go: run > 0 }" :style="onto"><Mark3D mode="loader" :ramp="target.ramp" :theme="target.path" :run="run" :active="on" @ready="markReady()" /></div>
   </div>
@@ -98,11 +105,11 @@ onMounted(async () => {
 .loader {
   position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
   background: var(--wall); pointer-events: none; visibility: hidden;
-  clip-path: circle(0% at 50% 50%);
+  clip-path: circle(0% at var(--cx, 50%) var(--cy, 50%));
   transition: clip-path .9s var(--ease-io), visibility 0s .9s;
 }
 :global(html.loading .loader), :global(html.ld-on .loader) { visibility: visible; transition: clip-path .9s var(--ease-io); }
-:global(html.ld-shut .loader) { clip-path: circle(75% at 50% 50%); transition-duration: .56s; }
+:global(html.ld-shut .loader) { clip-path: circle(var(--r, 75%) at var(--cx, 50%) var(--cy, 50%)); transition-duration: .56s; }
 /* Between workspaces the cover is a window over the workspace: the bar stays on screen. */
 :global(html.ld-switch .loader) {
   inset: var(--gap-out) var(--gap-out) var(--gap-out) calc(var(--bar) + var(--gap-out) + var(--gap));
@@ -112,9 +119,10 @@ onMounted(async () => {
   :global(html.ld-switch .loader) { inset: var(--gap-out) var(--gap-out) calc(var(--bar) + var(--gap-out) + var(--gap)); }
 }
 .ld-glow {
-  position: absolute; width: 60vmin; aspect-ratio: 1; border-radius: 50%; filter: blur(60px);
+  position: absolute; width: calc(60vmin * var(--gs, 1)); aspect-ratio: 1; border-radius: 50%; filter: blur(60px);
+  translate: var(--gx, 0) var(--gy, 0); /* the handoff: where the logo goes (scale is the breathing's) */
   background: radial-gradient(circle, var(--r5), var(--r3) 45%, transparent 70%);
-  opacity: 0; transition: opacity .7s var(--ease-io), background .5s;
+  opacity: 0; transition: opacity .7s var(--ease-io), background .5s, translate .8s var(--ease-io), width .8s var(--ease-io);
   animation: breathe 2.4s var(--ease-io) infinite alternate;
 }
 /* Lit only while shut: it fades to black as the circle opens. */
