@@ -91,7 +91,7 @@ onMounted(async () => {
     else start()
   }
   // power3, gentler than expo: the themed path has to read
-  const flyIn = () => { if (!still) gsap.fromTo(state, { open: 1 }, { open: 0, duration: 1.3, ease: 'power3.out' }) }
+  const flyIn = () => { if (!still) gsap.fromTo(state, { open: 1 }, { open: 0, duration: 1.3, ease: 'power3.out', overwrite: true }) }
   const unrun = watch(() => props.run, () => props.mode === 'loader' && flyIn())
 
   const turnY = { a: 0 }

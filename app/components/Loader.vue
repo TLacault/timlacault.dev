@@ -49,7 +49,11 @@ async function handoff() {
 }
 
 // Used by the workspaces plugin: shut before the route changes, open once the new page is in.
+// A switch can start before the last one has finished: each takes a number, and a superseded one stops where it is.
+let gen = 0
 async function shut(to: string) {
+  gen++
+  onto.value = { transition: 'none' } // back in the middle at once, not gliding back from the last hand-over
   target.value = wsOf(to); run.value++; on.value = true
   html!.classList.add('ld-on', 'ld-switch')
   void html!.offsetWidth // start from transparent
@@ -58,13 +62,17 @@ async function shut(to: string) {
 }
 async function open() {
   if (!html!.classList.contains('ld-switch')) return
+  const g = gen, live = () => g === gen
   await wait(760) // the pieces lock (fly-in: 1.3 s from the shut)
+  if (!live()) return
   await handoff()
+  if (!live()) return
   html!.classList.remove('ld-shut')
   await wait(420)
+  if (!live()) return
   dispatchEvent(new Event('tl:ready')) // the hero's mark starts splitting
   await wait(480)
-  if (!html!.classList.contains('ld-shut')) { html!.classList.remove('ld-on', 'ld-switch'); on.value = false; onto.value = {} }
+  if (live()) { html!.classList.remove('ld-on', 'ld-switch'); on.value = false; onto.value = {} }
 }
 if (import.meta.client) useNuxtApp().provide('cover', { shut, open })
 
