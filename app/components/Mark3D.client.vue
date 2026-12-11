@@ -9,12 +9,14 @@ import gsap from 'gsap'
 //   footer: the pieces come tumbling from all sides and lock together as the page nears its bottom (whole
 //           once it's reached); the pointer on the logo bursts it apart, floating, until it leaves.
 //   icon:   locked together, swaying slowly (the bar); hovering its link spins it once around, upright.
-//   loader: the pieces fly in and lock each time `run` changes (not on mount: the loader decides when);
-//           renders only while `active`.
+//   loader: the pieces fly in and lock each time `run` changes (not on mount: the loader decides when), the way the
+//           destination workspace (`theme`, its path) moves its background pieces: Home's logo closing up from open,
+//           Projects' pieces arriving from depth layer after layer, Freelance's spiralling in on an orbit, Contact's
+//           flying in from the bottom left like the send icon. Renders only while `active`.
 // Shaders compile before the first frame (compileAsync), so the first frames don't stall.
 // Mouse and scroll move the camera and the pieces: the depth gives the parallax. three.js loads on demand;
 // reduced motion gets the final state, still.
-const props = withDefaults(defineProps<{ ramp: string[], mode: 'hero' | 'footer' | 'icon' | 'loader', run?: number, active?: boolean }>(), { run: 0, active: true })
+const props = withDefaults(defineProps<{ ramp: string[], mode: 'hero' | 'footer' | 'icon' | 'loader', run?: number, active?: boolean, theme?: string }>(), { run: 0, active: true, theme: '/' })
 const host = useTemplateRef<HTMLDivElement>('host')
 // The host carries its mode as data-mode, not a class: a parent's scoped .loader or .hero would style it.
 const emit = defineEmits<{ ready: [] }>()
@@ -59,7 +61,7 @@ onMounted(async () => {
   const pieces = logoPieces(THREE).map((p, i) => {
     const mesh = new THREE.Mesh(p.geo, material)
     group.add(mesh)
-    return { name: p.name, mesh, logo: p.logo, phase: i * 1.7, spin: (i % 2 ? 1 : -1) * (0.12 + i * 0.03) }
+    return { i, name: p.name, mesh, logo: p.logo, out: p.logo.clone().normalize(), lift: i % 2 ? 1 : -1, phase: i * 1.7, spin: (i % 2 ? 1 : -1) * (0.12 + i * 0.03) }
   })
 
   let viewW = 1, viewH = 1, fit = 1 // fit: smaller pieces in narrow (portrait) windows
@@ -79,7 +81,8 @@ onMounted(async () => {
     if (document.documentElement.classList.contains('loading')) addEventListener('tl:ready', start, { once: true })
     else start()
   }
-  const flyIn = () => { if (!still) gsap.fromTo(state, { open: 1 }, { open: 0, duration: 1.1, ease: 'expo.out' }) }
+  // power3, gentler than expo: the themed path has to read
+  const flyIn = () => { if (!still) gsap.fromTo(state, { open: 1 }, { open: 0, duration: 1.3, ease: 'power3.out' }) }
   const unrun = watch(() => props.run, () => props.mode === 'loader' && flyIn())
 
   const turnY = { a: 0 }
@@ -93,6 +96,29 @@ onMounted(async () => {
   let visible = true
   const io = new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting }); io.observe(el)
   const scatter = SCATTER[props.mode]!
+  const clamp = (x: number) => Math.min(Math.max(x, 0), 1)
+  // The loader's arrival in the destination's theme; k: 1 = away, 0 = locked as the logo. False: no theme, default.
+  const arrive = (p: (typeof pieces)[number], k: number) => {
+    const L = v2.copy(p.logo).multiplyScalar(fit), o = p.mesh.position, r = p.mesh.rotation
+    if (props.theme === '/') { // Home: the logo opened along its diagonals, closing up
+      o.copy(L).addScaledVector(p.out, k * 2.4).setZ(p.lift * k * 2.2)
+      r.set(p.out.y * k * 1.4, -p.out.x * k * 1.4, p.lift * k * 0.6)
+    } else if (props.theme === '/projects') { // Projects: out of the depth, one layer after another
+      const kk = clamp(k * (1 + p.i * 0.35))
+      o.copy(L).addScaledVector(p.out, kk * 1.1).setZ(-kk * 16)
+      r.set(kk * 0.5, kk * 1.1 * p.lift, 0)
+    } else if (props.theme === '/freelance') { // Freelance: spiralling in on a tilted orbit
+      const a = p.i * (Math.PI / 2) + k * Math.PI * 2.2, rad = k * 2.3
+      o.set(L.x * (1 - k) + Math.sin(a) * rad, L.y * (1 - k) + Math.cos(a) * rad * 0.3, Math.cos(a) * rad)
+      r.set(0.3 * k, (a + Math.PI / 2) * k, 0)
+    } else if (props.theme === '/contact') { // Contact: flying in from the bottom left in lanes, banking
+      const kk = clamp(k * (1 + p.i * 0.2)), lane = (p.i - 1.5) * 0.7
+      o.copy(L).add(v.set(-3.2 * kk + 0.6 * lane * kk, -2.4 * kk - 0.8 * lane * kk, -kk * 1.5))
+      r.set(0, kk * 0.6, kk * 0.9)
+    } else return false
+    p.mesh.scale.setScalar((1 - 0.25 * k) * fit)
+    return true
+  }
   const smooth = (x: number) => x * x * (3 - 2 * x)
   let t = 0
   const v = new THREE.Vector3(), v2 = new THREE.Vector3()
@@ -124,6 +150,7 @@ onMounted(async () => {
     const turn = props.mode === 'icon' ? Math.sin(t * 0.5) * 0.6 : Math.sin(t * 0.45) * 0.35 + eased.x * 0.35
     group.rotation.set((1 - k) * eased.y * 0.25 * tilt, (1 - k) * turn + turnY.a, 0)
     for (const p of pieces) {
+      if (props.mode === 'loader' && arrive(p, k)) continue
       const [hx, hy, hz] = scatter[p.name]!
       v.set(hx * viewW * (1 + away * 0.35), hy * viewH * (1 + away * 0.35) + away * 0.6, hz).lerp(v2.copy(p.logo).multiplyScalar(fit), 1 - k)
       v.y += Math.sin(t * 0.6 + p.phase) * 0.08 * k

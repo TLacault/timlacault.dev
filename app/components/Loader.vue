@@ -44,7 +44,7 @@ async function shut(to: string) {
 }
 async function open() {
   if (!html!.classList.contains('ld-switch')) return
-  await wait(520) // the pieces lock
+  await wait(760) // the pieces lock (fly-in: 1.3 s from the shut)
   html!.classList.remove('ld-shut')
   await wait(900)
   if (!html!.classList.contains('ld-shut')) { html!.classList.remove('ld-on', 'ld-switch'); on.value = false }
@@ -59,7 +59,7 @@ onMounted(async () => {
     .map((p) => Promise.race([p, new Promise((r) => setTimeout(r, 3500))])))
   await settle()
   run.value++ // the pieces fly in
-  await wait(seen ? 800 : 1200) // and lock
+  await wait(seen ? 1150 : 1350) // and lock
   const hero = !still && document.querySelector<HTMLElement>('.mark3d[data-mode=hero]')
   if (hero) {
     // Both cameras frame the same height, so the hero draws the logo at H × fit where the loader draws it at B.
@@ -81,7 +81,7 @@ onMounted(async () => {
 <template>
   <div class="loader" aria-hidden="true" :style="wsVars(target)">
     <div class="ld-glow" />
-    <div ref="markEl" class="ld-mark" :class="{ go: run > 0 }" :style="onto"><Mark3D mode="loader" :ramp="target.ramp" :run="run" :active="on" @ready="markReady()" /></div>
+    <div ref="markEl" class="ld-mark" :class="{ go: run > 0 }" :style="onto"><Mark3D mode="loader" :ramp="target.ramp" :theme="target.path" :run="run" :active="on" @ready="markReady()" /></div>
   </div>
 </template>
 
