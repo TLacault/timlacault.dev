@@ -2,7 +2,7 @@
 import type { Project } from '~/data/projects'
 
 // A project's card content: year, title, kind and role, tagline, stack with marks, and its links
-// (live site, demo, code). Sits in a field window, so text is set for contrast over contours.
+// (live site, store pages, demo, code). Sits in a field window, so text is set for contrast over contours.
 defineProps<{ p: Project }>()
 const { t, L } = useLang()
 </script>
@@ -16,8 +16,9 @@ const { t, L } = useLang()
     <Stack :items="p.stack" />
     <div class="links">
       <a v-if="p.live" :href="p.live" class="pill accent" target="_blank" rel="noopener">{{ t('Live site', 'Le site') }}<Arrow out /></a>
+      <a v-for="(s, i) in p.stores" :key="s.url" :href="s.url" class="pill" :class="{ accent: !p.live && i === 0 }" target="_blank" rel="noopener">{{ s.name }}<Arrow out /></a>
       <a v-if="p.demo" :href="p.demo" class="pill" target="_blank" rel="noopener">{{ t('Demo', 'Démo') }}<Arrow out /></a>
-      <a v-if="p.repo" :href="p.repo" class="pill" :class="{ accent: !p.live }" target="_blank" rel="noopener">{{ t('Code', 'Le code') }}<Arrow out /></a>
+      <a v-if="p.repo" :href="p.repo" class="pill" :class="{ accent: !p.live && !p.stores }" target="_blank" rel="noopener">{{ t('Code', 'Le code') }}<Arrow out /></a>
     </div>
   </div>
 </template>

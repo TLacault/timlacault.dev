@@ -11,6 +11,7 @@ export interface Project {
   live?: string
   demo?: string
   repo?: string
+  stores?: { name: string, url: string }[] // browser extension store pages
   images: string[]
   sections: { title: Txt, body?: Txt, points?: Txt[] }[]
 }
@@ -94,6 +95,10 @@ export const projects: Project[] = [
     tagline: { en: 'A new tab made of frosted glass, over ASCII animals, your own pictures or a living gradient. No feed, no account.', fr: 'Un nouvel onglet en verre dépoli, sur des animaux en ASCII, vos photos ou un dégradé vivant. Pas de fil, pas de compte.' },
     stack: ['React', 'TypeScript', 'Vite'],
     repo: 'https://github.com/TLacault/vitre',
+    stores: [
+      { name: 'Chrome', url: 'https://chromewebstore.google.com/detail/vitre-%E2%80%93-glass-new-tab/kmocppenndjofdjbcpbolgnaifheopda' },
+      { name: 'Firefox', url: 'https://addons.mozilla.org/firefox/addon/vitre-glass-new-tab/' },
+    ],
     images: shots('vitre', 5),
     sections: [
       { title: { en: 'Overview', fr: 'En bref' }, body: {
